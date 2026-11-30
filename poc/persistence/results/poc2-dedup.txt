@@ -1,0 +1,26 @@
+# POC-2 : déduplication des événements sous concurrence
+Date (UTC)     : 2026-11-30 15:45:23
+Machine        : Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41, 6 CPU, 27 Go RAM
+Python         : 3.12.16, psycopg 3.3.9
+PostgreSQL     : 18.7
+
+## A. Approche protégée : 10 processus × 100 événements identiques
+   Gagnants par événement : min 1, max 1 ; lignes en base : 100 ; erreurs : 0
+[OK] Exactement un gagnant pour chacun des 100 événements
+[OK] Exactement 100 lignes en base
+[OK] Aucune erreur non gérée
+
+## B. Témoin naïf (SELECT puis INSERT, sans contrainte) : même protocole
+   Événements traités plusieurs fois : 100/100 ; lignes en base : 1000 (au lieu de 100) ; pire cas : 10 traitements du même événement
+   Ce témoin n'est pas un contrôle : il montre ce que la contrainte empêche.
+
+## C. Débit : 5000 événements livrés 2 fois chacun (10000 tentatives)
+   processus | tentatives/s | lignes | insérés
+           1 |         1656 |   5000 |    5000
+[OK] 1 processus : 5000 lignes, chaque événement inséré une seule fois
+           5 |         6031 |   5000 |    5000
+[OK] 5 processus : 5000 lignes, chaque événement inséré une seule fois
+          10 |        11645 |   5000 |    5000
+[OK] 10 processus : 5000 lignes, chaque événement inséré une seule fois
+
+Bilan : tous les contrôles passent

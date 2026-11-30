@@ -1,0 +1,37 @@
+# POC-1 : modèle relationnel et règles structurelles
+Date (UTC)     : 2026-11-30 15:45:21
+Machine        : Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41, 6 CPU, 27 Go RAM
+Python         : 3.12.16, psycopg 3.3.9
+PostgreSQL     : 18.7
+
+## Workflows valides (aucun maximum structurel)
+[OK] Workflow « 1 réaction » enregistré : 1 réactions relues
+[OK] Workflow « 6 réactions + 1 condition » enregistré : 6 réactions relues
+[OK] Workflow « 50 réactions » enregistré : 50 réactions relues
+   Ordre de parcours relu pour « Tri des issues » : main[0]:trigger → main[1]:reaction → main[2]:reaction → main[3]:condition → then[0]:reaction → then[1]:reaction → then[2]:reaction → else[0]:reaction
+
+## Règles structurelles refusées par la base
+[OK] Deux déclencheurs : refusé par « node_trigger_at_start », rien créé (workflows/nœuds avant (3, 61), après (3, 61))
+[OK] Une réaction à la place du déclencheur : refusé par « node_trigger_at_start », rien créé (workflows/nœuds avant (3, 61), après (3, 61))
+[OK] Deux conditions : refusé par « one_condition_per_workflow », rien créé (workflows/nœuds avant (3, 61), après (3, 61))
+[OK] Condition imbriquée dans une branche : refusé par « condition_on_main_branch », rien créé (workflows/nœuds avant (3, 61), après (3, 61))
+[OK] Deux nœuds à la même position : refusé par « workflow_nodes_workflow_id_branch_position_key », rien créé (workflows/nœuds avant (3, 61), après (3, 61))
+[OK] Atomicité : nœuds valides puis un nœud invalide : refusé par « node_trigger_at_start », rien créé (workflows/nœuds avant (3, 61), après (3, 61))
+[OK] Nœud rattaché à un workflow inexistant : refusé par « workflow_nodes_workflow_id_fkey », rien créé (workflows/nœuds avant (3, 61), après (3, 61))
+[OK] Identité OIDC déjà liée, réutilisée par un autre utilisateur : refusée par « user_identities_provider_subject_key »
+
+## Suppression d'un utilisateur (cascade)
+   Lignes par table avant → après DELETE FROM users WHERE id = alice :
+     users                     2 → 1
+     user_identities           1 → 0
+     service_subscriptions     1 → 0
+     service_tokens            1 → 0
+     workflows                 3 → 0
+     workflow_nodes           61 → 0
+     hooks                     1 → 0
+     hook_events               1 → 0
+     workflow_runs             1 → 0
+     run_steps                 1 → 0
+[OK] Seul l'utilisateur bob subsiste, aucune donnée d'alice ne reste
+
+Bilan : tous les contrôles passent
