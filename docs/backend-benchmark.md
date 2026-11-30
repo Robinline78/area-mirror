@@ -29,7 +29,8 @@ Les technologies sont comparées selon les critères suivants :
 | API REST | Facilité à créer des routes HTTP pour les clients web et mobile |
 | Documentation API | Possibilité de générer ou maintenir une documentation OpenAPI/Swagger |
 | Validation des données | Outils pour vérifier les données reçues par l'API |
-| Authentification et sécurité | Outils disponibles pour gérer les utilisateurs, les droits et les accès |
+| Authentification et autorisations | Outils pour identifier les utilisateurs et gérer leurs droits d'accès |
+| Sécurité | Protection contre les attaques courantes, gestion des entrées, des sessions, des secrets et des données sensibles |
 | Écosystème | Quantité et maturité des bibliothèques disponibles |
 | Maintenance | Facilité à faire évoluer le projet et à travailler à plusieurs |
 | Conteneurisation | Facilité à exécuter le backend dans Docker |
@@ -375,7 +376,83 @@ Rust est un langage compilé qui met l'accent sur les performances et la sécuri
 
 **Pertinence pour AREA :** Axum et Actix Web sont des solutions techniquement solides, mais les performances supplémentaires ne sont pas une priorité démontrée pour AREA. La complexité d'apprentissage risque de coûter plus cher que le bénéfice obtenu.
 
-## 4. Synthèse comparative
+## 4. Sécurité du backend
+
+La sécurité est un aspect important du backend d'AREA, car celui-ci manipule des informations personnelles, des comptes utilisateurs et des connexions à des services externes.
+
+Le backend doit empêcher un utilisateur d'accéder aux données d'un autre utilisateur, protéger les informations sensibles et limiter les possibilités d'exploitation de l'API.
+
+Il faut distinguer plusieurs aspects de la sécurité.
+
+### 4.1 Authentification et gestion des autorisations
+
+L'authentification permet de vérifier l'identité d'un utilisateur. Elle peut notamment s'appuyer sur des sessions ou des tokens (JWT).
+
+L'autorisation permet ensuite de déterminer les actions que cet utilisateur peut effectuer.
+
+Pour AREA, il faudra notamment :
+- empêcher l'accès aux fonctionnalités privées sans authentification ;
+- vérifier qu'un utilisateur ne peut consulter et modifier que ses propres workflows ;
+- contrôler les droits associés aux différentes actions ;
+- protéger les routes sensibles de l'API ;
+- gérer correctement l'expiration et la révocation des sessions ou des tokens.
+
+Une authentification correcte ne suffit pas : chaque opération doit également vérifier les droits de l'utilisateur sur la ressource concernée.
+
+### 4.2 Protection des données sensibles
+
+AREA devra gérer des informations permettant de se connecter à des services externes.
+
+Il faudra donc :
+- ne jamais stocker les mots de passe en clair ;
+- stocker les secrets et clés d'API dans des variables d'environnement ou un gestionnaire de secrets ;
+- protéger les tokens OAuth utilisés pour accéder aux services externes ;
+- éviter d'exposer les tokens, mots de passe ou autres informations sensibles dans les réponses de l'API ;
+- utiliser HTTPS pour protéger les communications ;
+- limiter les informations sensibles présentes dans les logs.
+
+Les tokens OAuth devront notamment être protégés contre les accès non autorisés, car ils peuvent permettre d'effectuer des actions sur les comptes externes des utilisateurs.
+
+### 4.3 Validation des entrées et protection de l'API
+
+Toutes les données envoyées par les clients doivent être considérées comme potentiellement non fiables.
+
+Le backend doit :
+- vérifier le format et la taille des données reçues ;
+- rejeter les propriétés inattendues lorsque cela est nécessaire ;
+- utiliser des requêtes SQL paramétrées ou un ORM pour limiter les risques d'injection SQL ;
+- limiter la taille des requêtes ;
+- contrôler les fichiers ou contenus envoyés par les utilisateurs si cette fonctionnalité est ajoutée.
+
+La validation des données permet de réduire les erreurs et certaines attaques, mais elle ne remplace pas les contrôles d'autorisation.
+
+### 4.4 Protection contre les attaques courantes
+
+Le backend devra également prendre en compte plusieurs risques :
+
+| Risque | Protection envisagée |
+|---|---|
+| Accès non autorisé aux données | Vérification des droits sur chaque ressource |
+| Injection SQL | Requêtes paramétrées ou ORM |
+| Brute force sur la connexion | Limitation du nombre de tentatives |
+| Abus de l'API | Rate limiting (limitation du nombre de requêtes) |
+| Interception des communications | HTTPS |
+| Exposition de secrets | Variables d'environnement et gestionnaire de secrets |
+| Requêtes provenant de sites non autorisés | Configuration CORS et protection CSRF lorsque nécessaire |
+
+### 4.5 Comparaison des frameworks sur la sécurité
+
+Les frameworks ne sécurisent pas automatiquement une application. Ils fournissent des outils et des mécanismes qui facilitent la mise en place de protections.
+
+- **NestJS :** propose des mécanismes de guards, de middleware et de validation. Il dispose également d'intégrations pour l'authentification, les autorisations et la limitation du nombre de requêtes.
+- **Gin :** propose des middlewares et des mécanismes de validation des données. L'authentification, les autorisations et la limitation des requêtes nécessitent généralement des bibliothèques ou du développement complémentaire.
+- **FastAPI :** propose des mécanismes de dépendances pour gérer les contrôles d'accès, ainsi que des outils intégrés pour les schémas de sécurité et OAuth2. La gestion complète des utilisateurs et des autorisations doit néanmoins être développée ou intégrée.
+
+Pour les autres frameworks étudiés, des bibliothèques et mécanismes de sécurité existent également. Leur niveau de protection dépendra de leur configuration et des composants retenus.
+
+La sécurité finale dépend donc autant de l'implémentation et de la configuration du backend que du framework choisi.
+
+### 5. Synthèse comparative
 
 Le tableau ci-dessous donne une appréciation qualitative, pas un résultat de benchmark exécuté.
 
@@ -401,7 +478,7 @@ Le tableau ci-dessous donne une appréciation qualitative, pas un résultat de b
 | Axum (Rust) | Difficile | Moyenne | En croissance | Via bibliothèques | Spécialisée |
 | Actix Web (Rust) | Difficile | Moyenne | Établi dans Rust | Via bibliothèques | Spécialisée |
 
-## 5. Choix recommandé
+## 6. Choix recommandé
 
 ### NestJS avec TypeScript
 
@@ -427,7 +504,7 @@ Les raisons principales sont :
 
 Il ne s'agit pas d'affirmer que NestJS est le framework le plus performant dans toutes les situations. Il s'agit du choix qui semble offrir le meilleur compromis entre organisation, maintenabilité, documentation, écosystème et cohérence avec le frontend envisagé.
 
-## 6. POC proposé
+## 7. POC proposé
 
 Pour vérifier le choix, le POC NestJS doit rester petit et indépendant du frontend.
 
@@ -497,13 +574,13 @@ Si l'équipe veut comparer NestJS, Gin et FastAPI par la pratique, elle peut rep
 
 Il faut garder le même comportement attendu pour que la comparaison ait du sens. Le but est de comparer la prise en main, la clarté du code, la validation, la documentation et la facilité de lancement, pas de construire trois versions du projet.
 
-## 7. Conclusion
+## 8. Conclusion
 
 NestJS avec TypeScript est recommandé pour le backend d'AREA. Il permet de construire une API organisée, documentée et évolutive, tout en utilisant le même langage que le frontend React/TypeScript envisagé.
 
 Le POC doit confirmer que l'équipe sait créer une API, valider une requête et documenter ses endpoints. Il ne doit pas contenir de frontend et ne doit pas devenir une première version complète du backend.
 
-## 8. Références officielles à consulter
+## 9. Références officielles à consulter
 
 - NestJS : https://docs.nestjs.com/
 - NestJS OpenAPI / Swagger : https://docs.nestjs.com/openapi/introduction
