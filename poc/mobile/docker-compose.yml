@@ -1,0 +1,31 @@
+# Stack de la PoC mobile.
+#   docker compose --profile apk run --rm apk        construit l'APK (POC-4), via ./run.sh 4
+#   docker compose --profile phone up mock-server    faux serveur joignable depuis un téléphone
+name: area-poc-mobile
+
+services:
+  apk:
+    profiles: ["apk"]
+    build: ./docker
+    image: area-poc-mobile-apk
+    volumes:
+      - ./app:/src:ro
+      - ./results:/results
+      - gradle-cache:/root/.gradle
+      - npm-cache:/root/.npm
+
+  mock-server:
+    profiles: ["phone"]
+    image: node:22-alpine
+    working_dir: /srv
+    command: ["node", "server.js"]
+    volumes:
+      - ./mock-server:/srv:ro
+    # Port publié volontairement : le téléphone doit joindre le serveur sur le réseau local.
+    # Faux serveur de développement, sans aucune donnée réelle : à ne jamais exposer ailleurs.
+    ports:
+      - "8080:8080"
+
+volumes:
+  gradle-cache:
+  npm-cache:
