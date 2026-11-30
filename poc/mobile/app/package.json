@@ -34,11 +34,6 @@
     "preset": "jest-expo",
     "setupFiles": [
       "./jest.setup.ts"
-    ],
-    "testTimeout": 15000,
-    "modulePaths": [
-      "<rootDir>/node_modules"
-    ],
-    "testEnvironment": "./jest.env.js"
+    ]
   }
 }

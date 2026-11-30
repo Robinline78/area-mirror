@@ -1,6 +1,4 @@
-// Client HTTP minimal du faux serveur AREA.
-// Dans le vrai projet, ce fichier sera remplacé par le client généré depuis l'OpenAPI,
-// partagé avec le web.
+// Appels au serveur AREA.
 
 export type Service = {
   name: string;
@@ -8,82 +6,50 @@ export type Service = {
   reactions: { name: string; description: string }[];
 };
 
-export type About = {
-  client: { host: string };
-  server: { current_time: number; services: Service[] };
-};
-
 export type Workflow = {
   id: number;
   name: string;
   enabled: boolean;
-  lastRun: { status: 'succeeded' | 'failed' | 'running'; at: string } | null;
+  lastRun: { status: 'succeeded' | 'failed'; at: string } | null;
 };
 
-export class ApiError extends Error {
-  constructor(
-    readonly kind: 'network' | 'unauthorized' | 'http',
-    readonly status?: number,
-  ) {
-    super(kind === 'http' ? `HTTP ${status}` : kind);
-  }
+// Vérifie l'adresse saisie. Renvoie la clé du message d'erreur, ou null si elle est bonne.
+// En release, seul https:// est accepté. En développement (allowHttp), http:// est toléré
+// pour pouvoir utiliser un serveur qui tourne sur le PC.
+export function checkServerUrl(url: string, allowHttp: boolean): 'invalid' | 'httpsRequired' | null {
+  if (url.startsWith('https://')) return null;
+  if (url.startsWith('http://')) return allowHttp ? null : 'httpsRequired';
+  return 'invalid';
 }
 
-export type UrlCheck =
-  | { ok: true; url: string }
-  | { ok: false; reason: 'invalid' | 'https_required' };
+// Envoie une requête et renvoie la réponse JSON.
+// Lève l'erreur « unauthorized » si le serveur répond 401 (mauvais identifiants ou token refusé).
+async function request(url: string, token: string | null, options: RequestInit = {}) {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
 
-/**
- * Vérifie l'adresse saisie par l'utilisateur.
- * En release (allowHttp = false), seul HTTPS est accepté : le token ne doit jamais
- * circuler en clair. Android bloque aussi le HTTP en clair de son côté depuis la version 9.
- * Pas de `new URL()` : son implémentation est incomplète dans React Native.
- */
-export function checkServerUrl(raw: string, allowHttp: boolean): UrlCheck {
-  const value = raw.trim().replace(/\/+$/, '');
-  const m = /^(https?):\/\/[^\s/?#@]+(:\d{1,5})?(\/[^\s?#]*)?$/i.exec(value);
-  if (!m) return { ok: false, reason: 'invalid' };
-  if (m[1].toLowerCase() === 'http' && !allowHttp) return { ok: false, reason: 'https_required' };
-  return { ok: true, url: value };
+  const response = await fetch(url, { ...options, headers });
+  if (response.status === 401) throw new Error('unauthorized');
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
 }
 
-const TIMEOUT_MS = 8000;
-
-async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-  let res: Response;
-  try {
-    res = await fetch(url, { ...init, signal: ctrl.signal });
-  } catch {
-    throw new ApiError('network');
-  } finally {
-    clearTimeout(timer);
-  }
-  if (res.status === 401) throw new ApiError('unauthorized', 401);
-  if (!res.ok) throw new ApiError('http', res.status);
-  return (await res.json()) as T;
+export async function getServices(serverUrl: string): Promise<Service[]> {
+  const about = await request(`${serverUrl}/about.json`, null);
+  return about.server.services;
 }
 
-export function createApi(baseUrl: string, token: string | null) {
-  const headers: Record<string, string> = { 'content-type': 'application/json' };
-  if (token) headers.authorization = `Bearer ${token}`;
-  return {
-    about: () => request<About>(`${baseUrl}/about.json`),
-    login: (email: string, password: string) =>
-      request<{ token: string }>(`${baseUrl}/api/auth/login`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ email, password }),
-      }),
-    workflows: () => request<Workflow[]>(`${baseUrl}/api/workflows`, { headers }),
-    setEnabled: (id: number, enabled: boolean) =>
-      request<Workflow>(`${baseUrl}/api/workflows/${id}`, {
-        method: 'PATCH',
-        headers,
-        body: JSON.stringify({ enabled }),
-      }),
-  };
+export async function login(serverUrl: string, email: string, password: string): Promise<string> {
+  const body = JSON.stringify({ email, password });
+  const result = await request(`${serverUrl}/api/auth/login`, null, { method: 'POST', body });
+  return result.token;
 }
 
-export type Api = ReturnType<typeof createApi>;
+export async function getWorkflows(serverUrl: string, token: string): Promise<Workflow[]> {
+  return request(`${serverUrl}/api/workflows`, token);
+}
+
+export async function setWorkflowEnabled(serverUrl: string, token: string, id: number, enabled: boolean) {
+  const body = JSON.stringify({ enabled });
+  return request(`${serverUrl}/api/workflows/${id}`, token, { method: 'PATCH', body });
+}

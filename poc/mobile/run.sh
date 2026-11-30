@@ -1,25 +1,29 @@
 #!/usr/bin/env bash
-# Lance la PoC mobile. Usage : ./run.sh [all|1|2|3|4|server|phone|down]
-#   all (défaut)  POC-1 à POC-3 : Node 22 suffit, ni téléphone ni SDK Android (~10 s)
-#   1, 2, 3       un seul de ces POC
-#   4             POC-4 : construit l'APK de release dans Docker (long la première fois)
-#   server        faux serveur AREA sur le port 8080, pour essayer l'app sur un téléphone
-#   phone         serveur de développement Expo (QR code à scanner avec Expo Go)
-#   down          supprime l'image et les caches Docker de la PoC
+# Lance la PoC mobile.
+#   ./run.sh          POC-1 à POC-3 (tests Jest, quelques secondes)
+#   ./run.sh 2        un seul POC
+#   ./run.sh 4        POC-4 : construit l'APK dans Docker (~5 min la première fois)
+#   ./run.sh server   faux serveur AREA sur le port 8080, pour essayer l'app sur un téléphone
+#   ./run.sh phone    lance Expo : scanner le QR code avec l'app Expo Go
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p results
 
-deps() {
-  [ -d app/node_modules ] || (cd app && npm ci --no-audit --no-fund)
+install() {
+  [ -d app/node_modules ] || (cd app && npm ci)
+}
+
+# Lance les tests d'un POC et garde leur résultat dans results/pocN.txt
+test_poc() {
+  echo "# POC-$1, $(date '+%Y-%m-%d %H:%M')" > "results/poc$1.txt"
+  (cd app && npx jest --verbose --reporters default -- "__tests__/poc$1-") 2>&1 | tee -a "results/poc$1.txt"
 }
 
 case "${1:-all}" in
-  all) deps; node scripts/poc-tests.mjs ;;
-  1|2|3) deps; node scripts/poc-tests.mjs "$1" ;;
-  4) docker compose --profile apk build apk && docker compose --profile apk run --rm apk ;;
+  all) install; test_poc 1; test_poc 2; test_poc 3 ;;
+  1|2|3) install; test_poc "$1" ;;
+  4) docker compose run --build --rm apk ;;
   server) node mock-server/server.js ;;
-  phone) deps; cd app && npx expo start ;;
-  down) docker compose --profile apk --profile phone down -v --rmi local ;;
-  *) echo "Usage : ./run.sh [all|1|2|3|4|server|phone|down]" >&2; exit 2 ;;
+  phone) install; cd app && npx expo start ;;
+  *) echo "Usage : ./run.sh [1|2|3|4|server|phone]"; exit 1 ;;
 esac

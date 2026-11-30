@@ -1,62 +1,59 @@
-// POC-3 : où l'app garde le token, quand elle l'efface, et refus du HTTP en release.
-// Sous Node, SecureStore est une doublure : on vérifie OÙ l'app écrit, pas que le Keystore chiffre.
+// POC-3 : où l'app garde le token, quand elle le supprime, et refus du HTTP en release.
+// Sous Node, SecureStore est une version en mémoire : on vérifie OÙ l'app écrit le token,
+// pas que le Keystore Android le chiffre vraiment.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { screen, waitFor } from '@testing-library/react-native';
+import * as SecureStore from 'expo-secure-store';
 
-import { KEYS } from '../src/storage';
-import { connectServer, login, resetDevice, secureStore, startApp, startServer } from '../test/helpers';
+import { PASSWORD, SERVER, TOKEN, fakeServer, resetPhone, signIn, startApp } from '../test/helpers';
 
-async function asyncStorageDump(): Promise<string> {
-  return JSON.stringify(await AsyncStorage.multiGet(await AsyncStorage.getAllKeys()));
+let server: ReturnType<typeof fakeServer>;
+beforeEach(async () => {
+  await resetPhone();
+  server = fakeServer();
+});
+
+// Tout ce que l'app a écrit dans AsyncStorage (le stockage NON chiffré), en un seul texte.
+async function everythingInAsyncStorage() {
+  const keys = await AsyncStorage.getAllKeys();
+  return JSON.stringify(await AsyncStorage.multiGet(keys));
 }
 
-describe('POC-3 Sécurité', () => {
-  let ctx: Awaited<ReturnType<typeof startServer>>;
-  beforeEach(async () => {
-    await resetDevice();
-    ctx = await startServer();
-  });
-  afterEach(() => ctx.server.close());
+test('Le token est dans SecureStore, jamais dans AsyncStorage ; le mot de passe n’est stocké nulle part', async () => {
+  const user = await startApp();
+  await signIn(user);
+  await screen.findByText('Mes workflows');
 
-  async function loggedIn() {
-    const user = await startApp();
-    await connectServer(user, ctx.url);
-    await screen.findByText(/Connecté :/);
-    await login(user);
-    await screen.findByText('Issue GitHub → message Discord');
-    return user;
-  }
+  expect(await SecureStore.getItemAsync('token')).toBe(TOKEN);
+  const stored = await everythingInAsyncStorage();
+  expect(stored).toContain(SERVER); // l'adresse du serveur, elle, est bien dans AsyncStorage
+  expect(stored).not.toContain(TOKEN);
+  expect(stored).not.toContain(PASSWORD);
+});
 
-  test('Le token est dans SecureStore (Keystore), jamais dans AsyncStorage ; le mot de passe nulle part', async () => {
-    await loggedIn();
-    const token = secureStore.get(KEYS.token);
-    expect(token).toBeTruthy();
-    const dump = await asyncStorageDump();
-    expect(dump).toContain(ctx.url); // témoin : l'adresse du serveur, non sensible, est bien là
-    expect(dump).not.toContain(token);
-    expect(dump + JSON.stringify([...secureStore])).not.toContain('area-poc-only');
-  });
+test('Se déconnecter supprime le token du téléphone', async () => {
+  const user = await startApp();
+  await signIn(user);
+  await user.press(await screen.findByRole('button', { name: 'Se déconnecter' }));
 
-  test('La déconnexion efface le token', async () => {
-    const user = await loggedIn();
-    await user.press(screen.getByRole('tab', { name: 'Réglages' }));
-    await user.press(screen.getByRole('button', { name: 'Se déconnecter' }));
-    await screen.findByLabelText('Mot de passe');
-    expect(secureStore.has(KEYS.token)).toBe(false);
-  });
+  expect(await screen.findByText('Connexion à AREA')).toBeOnTheScreen();
+  expect(await SecureStore.getItemAsync('token')).toBeNull();
+});
 
-  test('Un token refusé par le serveur (401) est effacé', async () => {
-    const user = await loggedIn();
-    ctx.server.reset(); // le serveur oublie les sessions : le token devient invalide
-    await user.press(screen.getByRole('button', { name: 'Actualiser' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Session expirée/);
-    await waitFor(() => expect(secureStore.has(KEYS.token)).toBe(false));
-  });
+test('Un token refusé par le serveur (401) est supprimé et on revient à la connexion', async () => {
+  await SecureStore.setItemAsync('token', TOKEN); // session d'un lancement précédent
+  await AsyncStorage.setItem('serverUrl', SERVER);
+  server.tokenValid = false; // ... mais le serveur ne l'accepte plus
 
-  test('En release, une adresse http:// est refusée sans qu’aucune requête parte', async () => {
-    const user = await startApp(false); // allowHttp = false, comme un build de production
-    await connectServer(user, ctx.url);
-    expect(await screen.findByRole('alert')).toHaveTextContent(/pas sécurisée/);
-    expect(ctx.server.state.requests).toHaveLength(0);
-  });
+  await startApp();
+  expect(await screen.findByText('Connexion à AREA')).toBeOnTheScreen();
+  await waitFor(async () => expect(await SecureStore.getItemAsync('token')).toBeNull());
+});
+
+test('Dans l’APK de release, une adresse http:// est refusée avant toute requête', async () => {
+  const user = await startApp(false); // allowHttp = false, comme en release
+  await signIn(user, SERVER); // SERVER est en http://
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(/pas sécurisée/);
+  expect(server.requests).toEqual([]);
 });

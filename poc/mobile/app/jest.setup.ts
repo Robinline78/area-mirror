@@ -1,6 +1,5 @@
-// Doublures des modules natifs, qui n'existent pas sous Node.
-// Elles gardent les valeurs en mémoire pour que les tests puissent vérifier OÙ l'app écrit
-// (SecureStore ou AsyncStorage). Le chiffrement réel par le Keystore se vérifie sur téléphone.
+// Les modules natifs du téléphone n'existent pas sous Node : on les remplace par des versions
+// en mémoire. Les tests peuvent ainsi vérifier OÙ l'app range le token (SecureStore ou AsyncStorage).
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -9,18 +8,11 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('expo-secure-store', () => {
   const store = new Map<string, string>();
   return {
-    __store: store,
-    getItemAsync: jest.fn(async (k: string) => store.get(k) ?? null),
-    setItemAsync: jest.fn(async (k: string, v: string) => void store.set(k, v)),
-    deleteItemAsync: jest.fn(async (k: string) => void store.delete(k)),
+    getItemAsync: async (key: string) => store.get(key) ?? null,
+    setItemAsync: async (key: string, value: string) => void store.set(key, value),
+    deleteItemAsync: async (key: string) => void store.delete(key),
   };
 });
 
-// Téléphone réglé en français : la langue de départ des tests est donc le français.
-jest.mock('expo-localization', () => ({
-  getLocales: () => [{ languageCode: 'fr', languageTag: 'fr-FR' }],
-}));
-
-// Remet le fetch de Node (voir jest.env.js).
-const node = (globalThis as any).__node;
-Object.assign(globalThis, node);
+// Le « téléphone » des tests est réglé en français.
+jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'fr' }] }));

@@ -1,62 +1,61 @@
 # PoC mobile
 
-Code exploratoire qui appuie [l'étude mobile](../../docs/etude-mobile.md) (section 8).
-Chaque POC vérifie une affirmation de l'étude, affiche des contrôles `[OK]` / `[ÉCHEC]` et
-écrit son rapport dans `results/`.
+Code exploratoire qui appuie [l'étude mobile](../../docs/etude-mobile.md) (section 8) : une petite
+app React Native (Expo) qui se connecte à un serveur AREA, affiche les services et les workflows,
+et permet de les activer ou de les désactiver.
 
 ## Lancer
 
-Prérequis : Node 22. Docker avec Docker Compose seulement pour `./run.sh 4`.
+Prérequis : Node 22. Docker seulement pour le POC-4.
 
 ```sh
-./run.sh          # POC-1 à POC-3 (~10 s une fois les dépendances installées)
+./run.sh          # POC-1 à POC-3 (tests Jest, quelques secondes)
 ./run.sh 2        # un seul POC
-./run.sh 4        # POC-4 : APK de release construite dans Docker (~5 min la première fois)
+./run.sh 4        # POC-4 : construit l'APK dans Docker (~5 min la première fois)
 ./run.sh server   # faux serveur AREA sur le port 8080, pour essayer l'app sur un téléphone
-./run.sh phone    # serveur de développement Expo : QR code à scanner avec Expo Go
-./run.sh down     # supprime l'image et les caches Docker de la PoC
+./run.sh phone    # lance Expo : scanner le QR code avec l'app Expo Go
 ```
 
-`run.sh` termine avec un code non nul si un contrôle échoue.
+Les résultats sont écrits dans `results/`.
 
 ## Contenu
 
 | Fichier | Rôle |
 |---|---|
-| `app/` | L'app Expo (TypeScript) : trois écrans (Workflows, Services, Réglages), FR / EN |
-| `app/src/api.ts` | Client HTTP minimal et règle sur l'adresse du serveur (HTTPS obligatoire en release) |
-| `app/src/storage.ts` | Token dans SecureStore, adresse du serveur et langue dans AsyncStorage |
-| `app/__tests__/` | Tests des POC 1 à 3, qui parlent au faux serveur HTTP |
-| `mock-server/` | Faux serveur AREA en Node, sans dépendance : `about.json`, login, liste et bascule des workflows |
-| `scripts/poc-tests.mjs` | Lance les tests et écrit les rapports des POC 1 à 3 |
-| `docker/`, `docker-compose.yml` | Image de build de l'APK (JDK 17, SDK et NDK Android) et faux serveur pour téléphone |
-| `results/*.txt` | Rapports de la dernière exécution (l'APK n'est pas versionnée) |
+| `app/App.tsx` | Affiche l'écran de connexion ou l'écran d'accueil, selon qu'on a un token |
+| `app/src/LoginScreen.tsx` | Adresse du serveur, e-mail, mot de passe, choix de la langue |
+| `app/src/HomeScreen.tsx` | Services (lus dans `about.json`) et workflows avec leur interrupteur |
+| `app/src/api.ts` | Appels au serveur, et règle « https:// obligatoire en release » |
+| `app/src/storage.ts` | Token dans SecureStore (chiffré), adresse du serveur dans AsyncStorage |
+| `app/src/locales/` | Textes en français et en anglais |
+| `app/__tests__/` | Les tests des POC 1 à 3 |
+| `app/test/helpers.tsx` | Faux serveur pour les tests (remplace `fetch`) et actions communes |
+| `mock-server/server.js` | Faux serveur AREA en Node, pour essayer l'app sur un téléphone |
+| `docker/` | Image avec le SDK Android et script qui construit l'APK (POC-4) |
 
 ## Les POC
 
 | Id | Ce qu'il vérifie |
 |---|---|
-| POC-1 | Adresse du serveur configurable, catalogue lu depuis `about.json`, liste des workflows et interrupteur |
-| POC-2 | Noms, rôles et zones tactiles sur les 4 écrans ; mêmes clés en fr et en en, bascule de langue |
-| POC-3 | Token dans SecureStore et nulle part ailleurs, effacé à la déconnexion et sur 401, HTTP refusé en release |
-| POC-4 | `docker compose` produit une APK signée, avec le code embarqué, sans HTTP en clair, avec la seule permission `INTERNET` |
+| POC-1 | On choisit l'adresse du serveur ; les services viennent du serveur ; les workflows s'affichent et s'activent |
+| POC-2 | Champs, boutons et interrupteurs ont un nom pour TalkBack ; boutons de 48 dp ; bascule français / anglais |
+| POC-3 | Token dans SecureStore et pas ailleurs, supprimé à la déconnexion et si le serveur le refuse ; `http://` refusé en release |
+| POC-4 | Docker produit une APK installable, qui ne demande que la permission `INTERNET` |
 
-Pour montrer qu'un test sait échouer : retirer l'`accessibilityLabel` de l'interrupteur dans
-`WorkflowsScreen.tsx` (POC-2), ou retirer `blockedPermissions` de `app.json` (POC-4), puis relancer.
+Pour voir un test échouer : retirer l'`accessibilityLabel` de l'interrupteur dans
+`HomeScreen.tsx`, puis relancer `./run.sh 2`.
 
 ## Essayer sur un téléphone
 
-1. `./run.sh server` dans un terminal, `./run.sh phone` dans un autre, et scanner le QR code avec
-   Expo Go. Ou installer directement `results/area-poc.apk` produite par `./run.sh 4`.
-2. Dans Réglages, saisir `http://<IP du PC>:8080` et se connecter avec `demo@area.test` /
-   `area-poc-only`.
+1. `./run.sh server` dans un terminal, `./run.sh phone` dans un autre, puis scanner le QR code
+   avec Expo Go.
+2. Saisir `http://<IP du PC>:8080` et le compte `demo@area.test` / `area-poc-only`.
 
-Sous WSL2, le téléphone ne voit pas les ports de WSL : activer `networkingMode=mirrored` dans
-`%UserProfile%\.wslconfig` et autoriser les ports 8080 et 8081 dans le pare-feu Windows.
-L'APK de release refuse le HTTP : elle demande un serveur en HTTPS.
+Sous WSL2, il faut activer `networkingMode=mirrored` dans `%UserProfile%\.wslconfig` et autoriser
+les ports 8080 et 8081 dans le pare-feu Windows.
 
 ## Limites
 
-Le faux serveur n'est pas le futur back-end : ses routes sont des hypothèses. La connexion OAuth /
-OIDC n'est pas testée. Sous Node, SecureStore et AsyncStorage sont des doublures. L'audit
-d'accessibilité automatique ne remplace pas TalkBack.
+Le faux serveur n'est pas le futur back-end. La connexion OAuth n'est pas testée. Sous Node,
+SecureStore et AsyncStorage sont simulés : les tests vérifient où l'app range le token, pas que
+le Keystore le chiffre.
