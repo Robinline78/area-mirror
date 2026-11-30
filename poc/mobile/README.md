@@ -1,6 +1,6 @@
 # PoC mobile
 
-Code exploratoire qui appuie [l'étude mobile](../../doc/etude-mobile.md) (section 8).
+Code exploratoire qui appuie [l'étude mobile](../../docs/etude-mobile.md) (section 8).
 Chaque POC vérifie une affirmation de l'étude, affiche des contrôles `[OK]` / `[ÉCHEC]` et
 écrit son rapport dans `results/`.
 
