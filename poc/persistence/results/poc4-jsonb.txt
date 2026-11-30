@@ -1,0 +1,45 @@
+# POC-4 : requêtes sur paramètres JSONB, avec et sans index GIN
+Date (UTC)     : 2026-11-30 15:45:49
+Machine        : Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41, 6 CPU, 27 Go RAM
+Python         : 3.12.16, psycopg 3.3.9
+PostgreSQL     : 18.7
+
+Jeu de données : 200000 nœuds, 5 types, table 29 MB, chargé en 0.6s
+Requête : SELECT id, type FROM nodes_bench WHERE params @> '{"repo": "acme/repo-4242"}'
+
+## Sans index
+   Plan : Gather (Seq Scan) ; lignes trouvées : 11 ; médiane 13.948 ms (min 13.260, max 15.905) sur 7 exécutions
+     Gather  (cost=1000.00..5219.27 rows=16 width=26) (actual time=6.249..13.744 rows=11.00 loops=1)
+       Workers Planned: 2
+       Workers Launched: 2
+       Buffers: shared hit=3176
+       ->  Parallel Seq Scan on nodes_bench  (cost=0.00..4217.67 rows=7 width=26) (actual time=3.219..8.801 rows=3.67 loops=3)
+             Filter: (params @> '{"repo": "acme/repo-4242"}'::jsonb)
+             Rows Removed by Filter: 66663
+             Buffers: shared hit=3176
+     Planning Time: 0.071 ms
+     Execution Time: 13.766 ms
+
+Index GIN (jsonb_path_ops) créé en 0.91s, taille 5712 kB
+
+## Avec index GIN
+   Plan : Bitmap Heap Scan (Bitmap Index Scan) ; lignes trouvées : 11 ; médiane 0.047 ms (min 0.041, max 0.067) sur 7 exécutions
+     Bitmap Heap Scan on nodes_bench  (cost=17.17..77.96 rows=16 width=26) (actual time=0.017..0.022 rows=11.00 loops=1)
+       Recheck Cond: (params @> '{"repo": "acme/repo-4242"}'::jsonb)
+       Heap Blocks: exact=11
+       Buffers: shared hit=15
+       ->  Bitmap Index Scan on nodes_bench_params_gin  (cost=0.00..17.17 rows=16 width=0) (actual time=0.012..0.013 rows=11.00 loops=1)
+             Index Cond: (params @> '{"repo": "acme/repo-4242"}'::jsonb)
+             Index Searches: 1
+             Buffers: shared hit=4
+     Planning:
+       Buffers: shared hit=1
+     Planning Time: 0.043 ms
+     Execution Time: 0.044 ms
+
+[OK] Sans index, la base parcourt toute la table : Gather (Seq Scan)
+[OK] Avec index, le plan utilise l'index GIN : Bitmap Heap Scan (Bitmap Index Scan)
+[OK] Mêmes résultats avec et sans index : 11 lignes
+   Gain : × 297 (13.948 ms → 0.047 ms)
+
+Bilan : tous les contrôles passent

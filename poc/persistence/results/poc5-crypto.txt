@@ -1,0 +1,21 @@
+# POC-5 : jetons OAuth chiffrés au repos, vérifiés sur un dump
+Date (UTC)     : 2026-11-30 15:45:54
+Machine        : Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41, 6 CPU, 27 Go RAM
+Python         : 3.12.16, psycopg 3.3.9
+PostgreSQL     : 18.7
+
+Dump analysé : pg_dump complet de la base, 18034759 octets
+
+## Ce que révèle le dump
+[OK] Témoin : le jeton stocké en clair est bien trouvé (la recherche fonctionne)
+[OK] Le jeton chiffré n'apparaît ni en clair ni en hexadécimal
+[OK] La clé n'apparaît pas dans le dump
+   Ce que voit un attaquant (ligne service_tokens) : 1	k1	\\x2e1da36550eb4181e2c078e2a15d7835bd825b704c5db3a94b8ec2d8ab4a5450b56910c56337064aadf5903f5b850f0fad1e5d…
+
+## Lecture par l'application
+[OK] Avec la bonne clé, le jeton est relu à l'identique
+[OK] Un bit modifié dans la base (UPDATE ... set_byte) : refusé (InvalidTag : le tag d'authentification ne correspond pas)
+[OK] Chiffré d'alice/github recopié sur l'abonnement discord : refusé (InvalidTag : le tag d'authentification ne correspond pas)
+[OK] Mauvaise clé (rotation sans re-chiffrement) : refusé (InvalidTag : le tag d'authentification ne correspond pas)
+
+Bilan : tous les contrôles passent

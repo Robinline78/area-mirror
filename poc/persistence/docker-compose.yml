@@ -1,0 +1,48 @@
+# Stack des POC de persistance AREA.
+# Aucun port n'est publié sur l'hôte : tout passe par le réseau interne de Compose.
+# Les identifiants ci-dessous sont des valeurs de POC, sans valeur hors de cette stack.
+name: area-poc-persistence
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: area
+      POSTGRES_PASSWORD: area-poc-only
+      POSTGRES_DB: area
+    volumes:
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      # -h 127.0.0.1 : le serveur temporaire de l'initialisation n'écoute pas en TCP,
+      # donc la sonde ne passe au vert qu'une fois schema.sql appliqué.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U area -d area"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  mongo:
+    image: mongo:8
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  runner:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    environment:
+      PG_DSN: postgresql://area:area-poc-only@postgres:5432/area
+      MONGO_URL: mongodb://mongo:27017
+      RESULTS_DIR: /results
+      # Clé de chiffrement des jetons (POC-5) : générée par run.sh à chaque lancement,
+      # jamais écrite dans le dépôt ni dans la base.
+      POC_TOKEN_KEY: ${POC_TOKEN_KEY:-}
+    volumes:
+      - ./:/poc:ro
+      - ./results:/results
+    working_dir: /poc
