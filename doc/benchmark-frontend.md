@@ -2,7 +2,7 @@
 
 Kylian Gicquel
 
-Milestone 1 (Plan). Statut : proposé.
+Milestone 1 (Plan). Statut : choix retenu, appuyé par la PoC.
 
 ---
 
@@ -186,6 +186,55 @@ Les trois frameworks s'installent via npm et tirent beaucoup de paquets. Plus il
 
 ---
 
+## Expérimentations et résultats
+
+La PoC est dans `poc/frontend/`, tout le code tient dans `main.jsx`. Elle ne commence pas le produit : elle vérifie trois affirmations de cette étude.
+
+### Ce que nous avons testé
+
+**React Flow affiche notre modèle de workflow.** On lui donne une liste de 7 nœuds et 6 liens : un trigger Gmail, une condition, quatre réactions dans la branche « oui » et une dans la branche « non ». Le schéma s'affiche sans qu'on ait rien dessiné nous-mêmes. Il est en lecture seule, sans glisser-déposer : la saisie se fait dans un champ de formulaire.
+
+**Les key paths sont vérifiés.** Le message de `node_3` n'accepte que les clés publiées par les nœuds exécutés avant lui.
+
+| Saisie | Résultat observé |
+|---|---|
+| `{{ trigger.subject }}` | accepté, l'aperçu s'affiche |
+| `{{ trigger.password }}` | refusé : le trigger ne publie pas cette clé |
+| `{{ node_4.event_id }}` | refusé : `node_4` s'exécute après `node_3` |
+
+**Rien n'est exécuté.** Le sujet du mail d'exemple contient `<img src=x onerror=alert(1)>`. Dans l'aperçu, il s'affiche comme du texte et aucune alerte ne s'ouvre. React échappe la valeur, et la substitution n'est qu'un remplacement de texte.
+
+### Mesures
+
+Relevées le 30/11/2026 sur la PoC.
+
+| Mesure | Résultat |
+|---|---|
+| Versions | React 19.3.1, React Flow 12.12.1, Vite 7.3.8 |
+| Durée du build de production | 0,8 seconde |
+| Taille du JavaScript | 411,9 Ko, soit 131,6 Ko compressé (gzip) |
+| Paquets installés | 84 |
+| Vulnérabilités (`npm audit`) | 0 |
+
+### Ce que ça confirme
+
+La note de 5 sur la couverture des besoins tient : React Flow affiche directement le modèle imposé par le sujet, avec ses deux branches.
+
+La note de 4 en sécurité tient aussi : l'échappement par défaut de React a bloqué le HTML piégé sans aucun code de notre part, tant qu'on respecte la règle de ne jamais insérer de HTML brut.
+
+Vérifier les key paths côté client prend quelques lignes. C'est un confort pour l'utilisateur : le serveur refera la même vérification à l'enregistrement.
+
+### Limites
+
+- Tout est en dur : pas de serveur, pas de vrai `about.json`, et la liste des clés autorisées est écrite à la main.
+- L'accessibilité n'a pas été mesurée sur la PoC. L'audit avec axe sera fait sur le vrai client.
+- Vue et Angular n'ont pas été testés en pratique : leurs notes reposent sur la documentation.
+- 84 paquets pour une seule page : le vrai client en aura davantage (routage, client API, traductions), il faudra relancer `npm audit` régulièrement.
+
+<br>
+
+---
+
 ## Notre choix
 
 Nous partons sur **React avec Vite**, en TypeScript, avec un client API généré depuis l'OpenAPI.
@@ -195,9 +244,10 @@ Ce qui a fait la différence :
 - le builder est la partie la plus risquée, et React Flow est ce qui existe de plus abouti pour ça, clavier et ARIA compris ;
 - je connais déjà bien React, ce qui réduit le risque pour un MVP dans quatre semaines ;
 - le HTML produit s'audite directement avec les outils d'accessibilité ;
-- si le mobile part sur React Native, on partage les types et les traductions.
+- si le mobile part sur React Native, on partage les types et les traductions ;
+- la PoC montre que React Flow affiche notre modèle de workflow et que les données tierces restent du texte.
 
-Nous reviendrons sur ce choix si React Flow ne permet pas de construire un builder accessible au clavier
+Nous reviendrons sur ce choix si React Flow ne permet pas de construire un builder accessible au clavier.
 
 <br>
 
