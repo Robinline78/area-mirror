@@ -1,59 +1,77 @@
-// Outils partagés par les tests de la PoC : faux serveur, démarrage de l'app, parcours courants.
+// Outils communs aux tests des POC.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { cleanup, render, screen, userEvent } from '@testing-library/react-native';
+import { render, screen, userEvent } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
 
 import App from '../App';
 import i18n from '../src/i18n';
 
-const { createServer, DEMO_USER } = require('../../mock-server/server');
+export const SERVER = 'http://area.test';
+export const PASSWORD = 'mot-de-passe-de-test';
+export const TOKEN = 'token-de-test-123';
 
-export { DEMO_USER };
-export const secureStore: Map<string, string> = (SecureStore as any).__store;
+// Faux serveur AREA : on remplace fetch, donc aucune requête ne sort de la machine.
+// Il répond comme le vrai serveur le fera : about.json, login, liste et bascule des workflows.
+export function fakeServer() {
+  const server = {
+    services: [
+      { name: 'github', actions: [{ name: 'new_issue', description: 'Nouvelle issue' }], reactions: [] },
+      { name: 'discord', actions: [], reactions: [{ name: 'send_message', description: 'Envoyer un message' }] },
+    ],
+    workflows: [
+      { id: 1, name: 'Issue GitHub → message Discord', enabled: true, lastRun: { status: 'succeeded', at: '2026-11-30T14:00:00Z' } },
+      { id: 2, name: 'Mail important → notification', enabled: false, lastRun: null },
+    ],
+    requests: [] as string[], // toutes les requêtes reçues, par exemple « GET http://area.test/about.json »
+    tokenValid: true, // passer à false pour simuler un token refusé (401)
+  };
 
-export type Service = { name: string; actions: any[]; reactions: any[] };
+  globalThis.fetch = jest.fn(async (url: string, options: any = {}) => {
+    const method = options.method ?? 'GET';
+    server.requests.push(`${method} ${url}`);
+    const reply = (status: number, body: unknown) => ({ ok: status < 400, status, json: async () => body });
 
-export async function startServer(services: Service[] = defaultServices()) {
-  const server = createServer({ services: () => services });
-  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
-  return { server, url: `http://127.0.0.1:${server.address().port}`, services };
+    if (!url.startsWith(SERVER)) throw new TypeError('Network request failed'); // serveur injoignable
+    if (url.endsWith('/about.json')) return reply(200, { server: { services: server.services } });
+    if (url.endsWith('/api/auth/login')) {
+      const { password } = JSON.parse(options.body);
+      return password === PASSWORD ? reply(200, { token: TOKEN }) : reply(401, {});
+    }
+    if (!server.tokenValid || options.headers.Authorization !== `Bearer ${TOKEN}`) return reply(401, {});
+    if (url.endsWith('/api/workflows')) return reply(200, server.workflows);
+    const workflow = server.workflows.find((w) => url.endsWith(`/api/workflows/${w.id}`))!;
+    workflow.enabled = JSON.parse(options.body).enabled;
+    return reply(200, workflow);
+  }) as any;
+
+  return server;
 }
 
-export function defaultServices(): Service[] {
-  return [
-    { name: 'github', actions: [{ name: 'new_issue', description: 'Nouvelle issue' }], reactions: [] },
-    { name: 'discord', actions: [], reactions: [{ name: 'send_message', description: 'Envoyer un message' }] },
-  ];
-}
-
-export async function resetDevice() {
+// Remet le « téléphone » à zéro avant chaque test.
+export async function resetPhone() {
   await AsyncStorage.clear();
-  secureStore.clear();
-  jest.clearAllMocks();
+  await SecureStore.deleteItemAsync('token');
   await i18n.changeLanguage('fr');
 }
 
+// Lance l'app. allowHttp = false simule l'APK de release.
 export async function startApp(allowHttp = true) {
   const user = userEvent.setup();
   await render(<App allowHttp={allowHttp} />);
-  await screen.findByRole('tab', { name: /Réglages|Settings/ });
   return user;
 }
 
-export async function connectServer(user: ReturnType<typeof userEvent.setup>, url: string) {
-  const field = screen.getByLabelText('Adresse du serveur');
-  await user.clear(field);
-  await user.type(field, url);
-  await user.press(screen.getByRole('button', { name: 'Se connecter au serveur' }));
-}
-
-export async function login(user: ReturnType<typeof userEvent.setup>, password = DEMO_USER.password) {
-  await user.type(screen.getByLabelText('Adresse e-mail'), DEMO_USER.email);
-  await user.type(screen.getByLabelText('Mot de passe'), password);
+// Remplit l'écran de connexion et appuie sur « Se connecter ».
+export async function signIn(user: ReturnType<typeof userEvent.setup>, serverUrl = SERVER) {
+  const fields = [
+    ['Adresse du serveur', serverUrl],
+    ['Adresse e-mail', 'demo@area.test'],
+    ['Mot de passe', PASSWORD],
+  ];
+  for (const [label, value] of fields) {
+    const field = await screen.findByLabelText(label);
+    await user.clear(field);
+    await user.type(field, value);
+  }
   await user.press(screen.getByRole('button', { name: 'Se connecter' }));
-}
-
-/** Ferme l'app comme si on la quittait ; le stockage du « téléphone » est conservé. */
-export async function quitApp() {
-  await cleanup();
 }

@@ -1,54 +1,26 @@
 {
-  "tabs": {
-    "label": "Main navigation",
-    "workflows": "Workflows",
-    "services": "Services",
-    "settings": "Settings"
-  },
-  "settings": {
-    "server": "Server",
+  "login": {
+    "title": "Sign in to AREA",
     "serverUrl": "Server address",
-    "serverHint": "Example: https://area.example.com",
-    "connect": "Connect to server",
-    "connected": "Connected: {{count}} services available",
-    "account": "Account",
     "email": "Email address",
     "password": "Password",
-    "login": "Log in",
-    "logout": "Log out",
-    "loggedIn": "Logged in",
-    "language": "Language"
+    "submit": "Sign in"
   },
-  "workflows": {
-    "title": "My workflows",
-    "empty": "No workflows.",
-    "needServer": "Choose a server in Settings first.",
-    "needLogin": "Log in from Settings to see your workflows.",
-    "toggle": "Enable \"{{name}}\"",
-    "lastRun": "Last run: {{status}}, {{date}}",
-    "neverRun": "Never run",
-    "status": {
-      "succeeded": "succeeded",
-      "failed": "failed",
-      "running": "running"
-    },
-    "refresh": "Refresh",
-    "loading": "Loading workflows"
-  },
-  "services": {
-    "title": "Available services",
+  "home": {
+    "services": "Available services",
     "counts": "{{actions}} actions, {{reactions}} reactions",
-    "actions": "Actions",
-    "reactions": "Reactions",
-    "none": "No services: check the server address."
+    "workflows": "My workflows",
+    "toggle": "Enable “{{name}}”",
+    "lastRun": "Last run: {{status}} ({{date}})",
+    "neverRun": "Never run",
+    "succeeded": "succeeded",
+    "failed": "failed",
+    "logout": "Sign out"
   },
   "errors": {
     "invalid": "Invalid address. Example: https://area.example.com",
-    "https_required": "This address is not secure. Use an https:// address",
-    "network": "Server unreachable. Check the address and your connection.",
-    "unauthorized": "Session expired. Log in again from Settings.",
+    "httpsRequired": "This address is not secure. Use https://",
     "credentials": "Wrong email or password.",
-    "http": "The server returned an error ({{status}}).",
-    "toggle": "Could not update \"{{name}}\". Try again."
+    "network": "Server unreachable. Check the address."
   }
 }

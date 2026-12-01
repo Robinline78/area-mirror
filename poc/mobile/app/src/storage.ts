@@ -1,27 +1,12 @@
-// Ce que l'app garde sur le téléphone, et où.
-//
-// - Le token de session est un secret : il va dans expo-secure-store, chiffré par une clé
-//   du Keystore Android. Il n'est jamais écrit dans AsyncStorage (fichier en clair).
-// - L'adresse du serveur et la langue ne sont pas sensibles : AsyncStorage suffit.
-
+// Ce que l'app garde sur le téléphone.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 
-export const KEYS = {
-  token: 'area.session.token',
-  serverUrl: 'area.serverUrl',
-  language: 'area.language',
-} as const;
+// Le token est un secret : SecureStore le chiffre avec une clé du Keystore Android.
+export const saveToken = (token: string) => SecureStore.setItemAsync('token', token);
+export const loadToken = () => SecureStore.getItemAsync('token');
+export const deleteToken = () => SecureStore.deleteItemAsync('token');
 
-export const session = {
-  get: () => SecureStore.getItemAsync(KEYS.token),
-  set: (token: string) => SecureStore.setItemAsync(KEYS.token, token),
-  clear: () => SecureStore.deleteItemAsync(KEYS.token),
-};
-
-export const prefs = {
-  getServerUrl: () => AsyncStorage.getItem(KEYS.serverUrl),
-  setServerUrl: (url: string) => AsyncStorage.setItem(KEYS.serverUrl, url),
-  getLanguage: () => AsyncStorage.getItem(KEYS.language),
-  setLanguage: (lng: string) => AsyncStorage.setItem(KEYS.language, lng),
-};
+// L'adresse du serveur n'est pas un secret : AsyncStorage (non chiffré) suffit.
+export const saveServerUrl = (url: string) => AsyncStorage.setItem('serverUrl', url);
+export const loadServerUrl = () => AsyncStorage.getItem('serverUrl');

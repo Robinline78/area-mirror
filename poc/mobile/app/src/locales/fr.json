@@ -1,54 +1,26 @@
 {
-  "tabs": {
-    "label": "Navigation principale",
-    "workflows": "Workflows",
-    "services": "Services",
-    "settings": "Réglages"
-  },
-  "settings": {
-    "server": "Serveur",
+  "login": {
+    "title": "Connexion à AREA",
     "serverUrl": "Adresse du serveur",
-    "serverHint": "Exemple : https://area.example.com",
-    "connect": "Se connecter au serveur",
-    "connected": "Connecté : {{count}} services disponibles",
-    "account": "Compte",
     "email": "Adresse e-mail",
     "password": "Mot de passe",
-    "login": "Se connecter",
-    "logout": "Se déconnecter",
-    "loggedIn": "Connecté",
-    "language": "Langue"
+    "submit": "Se connecter"
   },
-  "workflows": {
-    "title": "Mes workflows",
-    "empty": "Aucun workflow.",
-    "needServer": "Choisissez d'abord un serveur dans Réglages.",
-    "needLogin": "Connectez-vous dans Réglages pour voir vos workflows.",
-    "toggle": "Activer « {{name}} »",
-    "lastRun": "Dernière exécution : {{status}}, {{date}}",
-    "neverRun": "Jamais exécuté",
-    "status": {
-      "succeeded": "réussie",
-      "failed": "en échec",
-      "running": "en cours"
-    },
-    "refresh": "Actualiser",
-    "loading": "Chargement des workflows"
-  },
-  "services": {
-    "title": "Services disponibles",
+  "home": {
+    "services": "Services disponibles",
     "counts": "{{actions}} actions, {{reactions}} réactions",
-    "actions": "Actions",
-    "reactions": "Réactions",
-    "none": "Aucun service : vérifiez l'adresse du serveur."
+    "workflows": "Mes workflows",
+    "toggle": "Activer « {{name}} »",
+    "lastRun": "Dernière exécution : {{status}} ({{date}})",
+    "neverRun": "Jamais exécuté",
+    "succeeded": "réussie",
+    "failed": "en échec",
+    "logout": "Se déconnecter"
   },
   "errors": {
     "invalid": "Adresse invalide. Exemple : https://area.example.com",
-    "https_required": "Cette adresse n'est pas sécurisée. Utilisez une adresse en https://",
-    "network": "Serveur injoignable. Vérifiez l'adresse et votre connexion.",
-    "unauthorized": "Session expirée. Reconnectez-vous dans Réglages.",
+    "httpsRequired": "Cette adresse n'est pas sécurisée. Utilisez https://",
     "credentials": "E-mail ou mot de passe incorrect.",
-    "http": "Le serveur a répondu par une erreur ({{status}}).",
-    "toggle": "Impossible de modifier « {{name}} ». Réessayez."
+    "network": "Serveur injoignable. Vérifiez l'adresse."
   }
 }

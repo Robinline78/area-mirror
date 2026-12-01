@@ -9,7 +9,7 @@
 
 > Ce document compare quatre technologies pour l'application Android d'AREA et propose un choix.
 > Les affirmations marquées **[POC-n]** sont vérifiées par le code exploratoire de
-> [`poc/mobile/`](../poc/mobile/) (résultats en section 7). Tout se rejoue avec `poc/mobile/run.sh`.
+> [`poc/mobile/`](../poc/mobile/) (résultats en section 8). Tout se rejoue avec `poc/mobile/run.sh`.
 
 ---
 
@@ -101,8 +101,8 @@ Justification des notes :
   ajouter des plugins pour le navigateur et le retour dans l'app. Pour React Native, c'est vérifié
   : adresse du serveur configurable, catalogue lu depuis le serveur, liste et interrupteur. **[POC-1]**
 - **C2** : Kotlin utilise directement l'accessibilité Android. React Native expose les mêmes
-  propriétés (nom, rôle, état) : sur les 4 écrans de la PoC, tous les éléments ont un nom et un
-  rôle, et les boutons font au moins 48 dp. **[POC-2]**
+  propriétés (nom, rôle, état) : dans la PoC, champs, boutons et interrupteurs ont un nom lu par
+  TalkBack, et les boutons font au moins 48 dp. **[POC-2]**
 - **C3** : détail en section 6. Kotlin a la main sur tout, sans couche intermédiaire. Capacitor
   perd un point : un script injecté dans la WebView peut atteindre les fonctions natives, et son
   stockage de base ne chiffre rien.
@@ -130,9 +130,9 @@ React Native techniquement, mais demande d'apprendre Dart pour une seule personn
 
 | Risque | Ce qu'on fait | Vérifié |
 |---|---|---|
-| Téléphone perdu ou volé | Token dans expo-secure-store, chiffré par une clé du Keystore Android ; adresse et langue (non sensibles) dans AsyncStorage ; mot de passe jamais stocké | **[POC-3]** |
+| Téléphone perdu ou volé | Token dans expo-secure-store, chiffré par une clé du Keystore Android ; adresse du serveur (non sensible) dans AsyncStorage ; mot de passe jamais stocké | **[POC-3]** |
 | Session qui traîne | Token effacé à la déconnexion et quand le serveur répond 401 | **[POC-3]** |
-| Écoute du réseau | HTTPS obligatoire en release, HTTP seulement en développement (adresse locale) | **[POC-3]**, **[POC-4]** |
+| Écoute du réseau | HTTPS obligatoire en release, HTTP seulement en développement (adresse locale) | **[POC-3]** |
 | Vol du mot de passe d'un service | Connexions OAuth / OIDC par le navigateur système, jamais une WebView (RFC 8252) ; Google refuse d'ailleurs les WebView | Non testé (pas de back-end) |
 | Code d'autorisation intercepté au retour dans l'app | PKCE : le code seul ne suffit pas pour obtenir un token | Non testé |
 | APK décompilée | Aucun secret dans l'app (pas de client secret, pas de clé d'API) ; attention, toute variable `EXPO_PUBLIC_*` est copiée en clair dans l'APK | Revue de code |
@@ -165,20 +165,21 @@ Code et mode d'emploi : [`poc/mobile/`](../poc/mobile/README.md). Rapports :
 
 ```sh
 cd poc/mobile
-./run.sh        # POC-1 à POC-3 (~10 s une fois les dépendances installées)
+./run.sh        # POC-1 à POC-3 (tests Jest, quelques secondes)
 ./run.sh 4      # POC-4 : APK construite dans Docker (long la première fois)
 ```
 
-La PoC est une petite app Expo (Workflows, Services, Réglages, en français et en anglais) qui parle
-à un faux serveur AREA en Node. Les POC 1 à 3 sont des tests Jest contre ce serveur HTTP ; seuls les
-modules natifs (SecureStore, AsyncStorage) sont remplacés par des doublures.
+La PoC est une petite app Expo à deux écrans (connexion, puis services et workflows), en français
+et en anglais. Les POC 1 à 3 sont des tests Jest qui pilotent l'app comme un utilisateur ; le
+serveur AREA y est simulé en remplaçant `fetch`, et les modules natifs (SecureStore, AsyncStorage)
+par des versions en mémoire. Un faux serveur Node permet aussi d'essayer l'app sur un téléphone.
 
 | Id | Ce qu'on voulait savoir | Résultat | Verdict |
 |---|---|---|---|
-| POC-1 | L'app couvre E1 à E3 | Adresse configurable, erreur claire si elle est fausse. Un service ajouté côté serveur apparaît sans toucher à l'app. Liste avec dernière exécution, interrupteur qui modifie le workflow sur le serveur. Adresse et session conservées au redémarrage. | Confirmé |
-| POC-2 | React Native suffit pour l'accessibilité et les deux langues (E5, E6) | 28 éléments focalisables sur 4 écrans, tous avec un nom et un rôle, boutons d'au moins 48 dp. Mêmes clés en fr et en en ; bascule sans redémarrer, choix conservé. | Confirmé pour ce qui s'automatise |
+| POC-1 | L'app couvre E1 à E3 | Adresse configurable, erreur claire si elle est fausse. Un service ajouté côté serveur apparaît sans toucher à l'app. Liste avec dernière exécution, interrupteur qui modifie le workflow sur le serveur. | Confirmé |
+| POC-2 | React Native suffit pour l'accessibilité et les deux langues (E5, E6) | Champs, boutons et interrupteurs ont un nom lu par TalkBack, boutons d'au moins 48 dp. Mêmes textes en fr et en en ; bascule de langue sans redémarrer. | Confirmé pour ce qui s'automatise |
 | POC-3 | Le token ne traîne pas hors du stockage chiffré | Token dans SecureStore seulement, mot de passe nulle part, token effacé à la déconnexion et sur 401, HTTP refusé en release. | Confirmé |
-| POC-4 | Docker Compose produit une APK installable (E7) | `./run.sh 4` construit une APK de 21 Mo sans intervention : environ 5 min la première fois (image Docker de 5,8 Go, puis Gradle), 2 min ensuite. Code embarqué, APK signée, HTTP en clair interdit, seule la permission `INTERNET`. **À corriger** : le modèle Expo et expo-secure-store demandaient 6 permissions inutiles, retirées dans `app.json`. | Confirmé après correction |
+| POC-4 | Docker Compose produit une APK installable (E7) | `./run.sh 4` construit une APK de 21 Mo sans intervention : environ 5 min la première fois (image Docker de 5,8 Go, puis Gradle), un peu plus de 2 min ensuite. L'APK ne demande que la permission `INTERNET` (plus une permission interne ajoutée par AndroidX). **À corriger** : le modèle Expo et expo-secure-store demandaient 6 permissions inutiles, retirées dans `app.json`. | Confirmé après correction |
 
 Limites :
 

@@ -1,0 +1,11 @@
+# POC-2, 2026-12-01 00:00
+PASS __tests__/poc2-accessibilite.test.tsx
+  ✓ Les fichiers de traduction fr et en contiennent les mêmes textes (4 ms)
+  ✓ Le bouton « English » traduit l'écran sans redémarrer l'app (212 ms)
+  ✓ Champs, boutons et interrupteurs ont un nom lu par TalkBack, et les boutons font 48 dp (341 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       3 passed, 3 total
+Snapshots:   0 total
+Time:        0.867 s, estimated 1 s
+Ran all test suites matching __tests__/poc2-.
