@@ -1,0 +1,10 @@
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String?  // null = account created via OIDC only
+  confirmedAt  DateTime? // null = not confirmed
+  createdAt    DateTime @default(now())
+  identities   ExternalIdentity[]
+  @@map("users")
+}
+
