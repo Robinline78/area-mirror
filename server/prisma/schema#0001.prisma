@@ -8,3 +8,14 @@ model User {
   @@map("users")
 }
 
+model ExternalIdentity {
+  id        String   @id @default(uuid())
+  provider  String   // "google", "github"...
+  subject   String   // OIDC `sub` claim
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([provider, subject])   // "an identity can't be linked to two accounts"
+  @@index([userId])
+  @@map("external_identities")
+}
