@@ -1,0 +1,26 @@
+{
+  "login": {
+    "title": "Sign in to AREA",
+    "serverUrl": "Server address",
+    "email": "Email address",
+    "password": "Password",
+    "submit": "Sign in"
+  },
+  "home": {
+    "services": "Available services",
+    "counts": "{{actions}} actions, {{reactions}} reactions",
+    "workflows": "My workflows",
+    "toggle": "Enable “{{name}}”",
+    "lastRun": "Last run: {{status}} ({{date}})",
+    "neverRun": "Never run",
+    "succeeded": "succeeded",
+    "failed": "failed",
+    "logout": "Sign out"
+  },
+  "errors": {
+    "invalid": "Invalid address. Example: https://area.example.com",
+    "httpsRequired": "This address is not secure. Use https://",
+    "credentials": "Wrong email or password.",
+    "network": "Server unreachable. Check the address."
+  }
+}
