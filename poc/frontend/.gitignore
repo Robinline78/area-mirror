@@ -1,2 +1,7 @@
 node_modules/
 dist/
+bin/
+obj/
+.dart_tool/
+build/
+test-results/

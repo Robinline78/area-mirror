@@ -1,0 +1,22 @@
+# blazor, 2026-12-09 23:55
+
+## Build
+Durée du build : 20389 ms
+Versions : .NET 10.0.405, Z.Blazor.Diagrams 3.0.4.1
+Paquets installés : 34
+Code : 67 lignes (blazor/App.razor)
+
+## Tests
+
+Running 5 tests using 1 worker
+
+  ✓  1 poc.spec.js:31:1 › 1. Le workflow s'affiche avec ses deux branches (774ms)
+  ✓  2 poc.spec.js:37:1 › 2. Les key paths sont vérifiés (1.1s)
+  ✓  3 poc.spec.js:48:1 › 3. Le HTML piégé du sujet reste du texte (1.9s)
+Éléments qu'axe n'a pas pu vérifier (à faire à la main) : 2
+Violations : 0
+  ✓  4 poc.spec.js:60:1 › 4. Audit axe (WCAG A et AA) (1.3s)
+Poids compressé (gzip) : 2920.5 Ko
+  ✓  5 poc.spec.js:74:1 › 5. Poids de la page (1.8s)
+
+  5 passed (7.7s)
