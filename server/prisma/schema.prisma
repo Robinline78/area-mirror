@@ -8,12 +8,13 @@ datasource db {
 }
 
 model User {
-  id           String             @id @default(uuid())
-  email        String             @unique
-  passwordHash String? // null = account created via OIDC only
-  confirmedAt  DateTime? // null = not confirmed
-  createdAt    DateTime           @default(now())
-  identities   ExternalIdentity[]
+  id            String                @id @default(uuid())
+  email         String                @unique
+  passwordHash  String? // null = account created via OIDC only
+  confirmedAt   DateTime? // null = not confirmed
+  createdAt     DateTime              @default(now())
+  identities    ExternalIdentity[]
+  subscriptions ServiceSubscription[]
 
   @@map("users")
 }
@@ -30,3 +31,13 @@ model ExternalIdentity {
   @@index([userId])
   @@map("external_identities")
 }
+
+model Service {
+  id            String         @id // catalogue id, e.g. "github"
+  disabledAt    DateTime? // null = enabled
+  disabledBy    String? // admin's user id
+  subscriptions ServiceSubscription[]
+
+  @@map("services")
+}
+
