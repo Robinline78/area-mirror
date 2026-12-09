@@ -1,0 +1,22 @@
+# React Native, 2026-12-08 18:50
+
+## Tests
+PASS __tests__/app.test.tsx
+  ✓ 1. L'interrupteur a un nom lu par TalkBack et change d'état (1117 ms)
+  ✓ 2. Le bouton fait au moins 48 dp de haut (3 ms)
+  ✓ 3. Le token est rangé dans le stockage chiffré, puis effacé à la déconnexion (134 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       3 passed, 3 total
+Snapshots:   0 total
+Time:        2.48 s
+Ran all test suites.
+
+## APK
+Construite en 116 s : results/react.apk (19.7 Mo)
+Permissions demandées :
+package: com.area.poc
+uses-permission: name='android.permission.INTERNET'
+permission: com.area.poc.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='com.area.poc.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+Image Docker : 6.1 Go
