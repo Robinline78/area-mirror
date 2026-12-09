@@ -2,7 +2,7 @@
 
 Gabriel Witkiewicz, 2026-12-08
 
-Milestone 2 (MVP). Statut : Proposé.
+Milestone 2 (MVP). Statut : Accepté.
 
 ---
 
