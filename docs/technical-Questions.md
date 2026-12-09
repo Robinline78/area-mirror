@@ -76,11 +76,13 @@ Une API REST reçoit des données provenant de clients externes :
 navigateur web, application mobile ou autre service. Le backend ne doit
 jamais considérer ces données comme fiables.
 
-Un client peut envoyer : - un champ obligatoire absent ; - une chaîne
-trop longue ; - un nombre à la place d'une chaîne ; - une valeur qui ne
-respecte pas le format attendu ; - une propriété supplémentaire qui ne
-fait pas partie du contrat de l'API ; - une valeur destinée à modifier
-un champ auquel l'utilisateur ne devrait pas avoir accès.
+Un client peut envoyer :
+- un champ obligatoire absent
+- une chaîne trop longue
+- un nombre à la place d'une chaîne
+- une valeur qui ne respecte pas le format attendu
+- une propriété supplémentaire qui ne fait pas partie du contrat de l'API
+- une valeur destinée à modifier un champ auquel l'utilisateur ne devrait pas avoir accès.
 
 Sans validation côté serveur, ces données peuvent provoquer des erreurs,
 rendre les données incohérentes ou permettre des comportements non
