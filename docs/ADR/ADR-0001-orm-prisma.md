@@ -1,6 +1,6 @@
 # ADR-0001 : Prisma comme ORM du serveur
 
-- Statut : Proposé
+- Statut : Accepté
 - Date : 2026-12-08
 
 ## Contexte

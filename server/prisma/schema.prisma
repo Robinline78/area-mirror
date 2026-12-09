@@ -8,12 +8,14 @@ datasource db {
 }
 
 model User {
-  id           String             @id @default(uuid())
-  email        String             @unique
-  passwordHash String? // null = account created via OIDC only
-  confirmedAt  DateTime? // null = not confirmed
-  createdAt    DateTime           @default(now())
-  identities   ExternalIdentity[]
+  id            String                @id @default(uuid())
+  email         String                @unique
+  passwordHash  String? // null = account created via OIDC only
+  confirmedAt   DateTime? // null = not confirmed
+  createdAt     DateTime              @default(now())
+  identities    ExternalIdentity[]
+  subscriptions ServiceSubscription[]
+  workflows     Workflow[]
 
   @@map("users")
 }
@@ -29,4 +31,88 @@ model ExternalIdentity {
   @@unique([provider, subject]) // "an identity can't be linked to two accounts"
   @@index([userId])
   @@map("external_identities")
+}
+
+model Service {
+  id            String                @id // catalogue id, e.g. "github"
+  disabledAt    DateTime? // null = enabled
+  disabledBy    String? // admin's user id
+  subscriptions ServiceSubscription[]
+
+  @@map("services")
+}
+
+model ServiceSubscription {
+  id        String             @id @default(uuid())
+  userId    String
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  serviceId String
+  service   Service            @relation(fields: [serviceId], references: [id])
+  status    SubscriptionStatus @default(ACTIVE)
+  createdAt DateTime           @default(now())
+  token     OAuthApiToken?
+
+  @@unique([userId, serviceId])
+  @@map("service_subscriptions")
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  NEEDS_REAUTH // l'utilisateur doit se reconnecter
+  REVOKED
+}
+
+model OAuthApiToken {
+  subscriptionId String              @id
+  subscription   ServiceSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  accessToken    String
+  refreshToken   String? // certains fournisseurs n'en donnent pas
+  expiresAt      DateTime? // null = n'expire pas
+  scope          String? // droits accordés, quelles REActions sont possibles
+  revokedAt      DateTime?
+  updatedAt      DateTime            @updatedAt
+
+  @@map("oauth_api_tokens")
+}
+
+model Workflow {
+  id        String         @id @default(uuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  enabled   Boolean        @default(false) // activé/désactivé par l'utilisateur
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  nodes     WorkflowNode[]
+
+  @@index([userId])
+  @@map("workflows")
+}
+
+enum NodeKind {
+  TRIGGER
+  REACTION
+  CONDITION
+}
+
+enum Branch {
+  MAIN // chaîne principale (trigger, réactions, puis la condition éventuelle)
+  THEN // branche "true" après la condition
+  ELSE // branche "false"
+}
+
+model WorkflowNode {
+  id         String   @id @default(uuid())
+  workflowId String
+  workflow   Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  key        String // nom utilisé dans les key paths : "trigger", "node_2"…
+  kind       NodeKind
+  type       String // id du catalogue : "github.new_issue", "discord.send_message"
+  branch     Branch   @default(MAIN)
+  position   Int // ordre dans sa branche, à partir de 0
+  params     Json // paramètres saisis, avec les {{ key paths }} ; JSONB en PostgreSQL
+
+  @@unique([workflowId, branch, position]) // deux nœuds ne peuvent pas avoir la même place
+  @@unique([workflowId, key]) // une référence {{ node_2.x }} désigne un seul nœud
+  @@map("workflow_nodes")
 }
