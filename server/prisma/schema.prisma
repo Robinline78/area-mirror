@@ -83,8 +83,36 @@ model Workflow {
   enabled   Boolean        @default(false) // activé/désactivé par l'utilisateur
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
+  nodes     WorkflowNode[]
 
   @@index([userId])
   @@map("workflows")
 }
 
+enum NodeKind {
+  TRIGGER
+  REACTION
+  CONDITION
+}
+
+enum Branch {
+  MAIN // chaîne principale (trigger, réactions, puis la condition éventuelle)
+  THEN // branche "true" après la condition
+  ELSE // branche "false"
+}
+
+model WorkflowNode {
+  id         String   @id @default(uuid())
+  workflowId String
+  workflow   Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  key        String // nom utilisé dans les key paths : "trigger", "node_2"…
+  kind       NodeKind
+  type       String // id du catalogue : "github.new_issue", "discord.send_message"
+  branch     Branch   @default(MAIN)
+  position   Int // ordre dans sa branche, à partir de 0
+  params     Json // paramètres saisis, avec les {{ key paths }} ; JSONB en PostgreSQL
+
+  @@unique([workflowId, branch, position]) // deux nœuds ne peuvent pas avoir la même place
+  @@unique([workflowId, key]) // une référence {{ node_2.x }} désigne un seul nœud
+  @@map("workflow_nodes")
+}
