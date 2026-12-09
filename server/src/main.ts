@@ -1,0 +1,22 @@
+import 'dotenv/config';
+import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { AppModule } from './app.module.js';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+
+  const openApiConfig = new DocumentBuilder()
+    .setTitle('AREA API')
+    .setDescription('Contrat HTTP du serveur AREA.')
+    .setVersion('1.0.0')
+    .addBearerAuth()
+    .build();
+  const openApiDocument = SwaggerModule.createDocument(app, openApiConfig);
+  SwaggerModule.setup('docs', app, openApiDocument, {
+    jsonDocumentUrl: '/openapi.json',
+  });
+
+  await app.listen(process.env.PORT ?? 3000);
+}
+await bootstrap();
