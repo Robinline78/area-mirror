@@ -2,6 +2,9 @@
 
 API NestJS avec PostgreSQL et Prisma.
 
+La documentation interactive Swagger UI est disponible sur `/docs` et le
+contrat OpenAPI JSON sur `/openapi.json`.
+
 ## Démarrage
 
 1. Copier `.env.example` vers `.env`, puis renseigner `DATABASE_URL` et un
