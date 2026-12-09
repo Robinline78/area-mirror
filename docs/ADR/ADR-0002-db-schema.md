@@ -1,4 +1,4 @@
-# ADR-0002 : Modèle des abonnements aux services et des tokens OAuth
+# ADR-0002 : Modèle des abonnements, des tokens OAuth et des workflows
 
 - Statut : Accepté
 - Date : 09-12-2026
@@ -66,3 +66,28 @@ Schéma : [`server/prisma/schema.prisma`](../../server/prisma/schema.prisma). Le
 - `disabledBy` ne garde que la dernière désactivation ; l'historique complet relève du journal d'audit d'ENG-ADMIN.
 - Limite assumée : les tokens sont stockés en clair. SEC-CRYPTO n'a pas été choisie ; la table séparée permet d'ajouter le chiffrement plus tard sans changer le reste du modèle.
 - Passer à plusieurs comptes par service demandera une migration et un choix de compte dans le builder.
+
+## Workflows
+
+### Contexte
+
+Le sujet borne la forme d'un workflow : une chaîne linéaire (trigger puis réactions), au plus une condition non imbriquée, dont les deux branches vont jusqu'à la fin sans se rejoindre. Aucun nombre maximum de réactions ne doit être encodé.
+
+### Options envisagées
+
+- **Position + branche** : chaque nœud indique sa file (`MAIN`, `THEN`, `ELSE`) et sa place dans cette file (`position`).
+- Graphe (`nextNodeId`, `elseNodeId`) : plus général, mais il permet des formes interdites par le sujet (boucles, branches qui se rejoignent, conditions imbriquées) qu'il faudrait détecter. Écarté pour ce projet.
+- Workflow entier dans une colonne JSONB : simple à écrire, mais sans aucune contrainte en base. Écarté.
+
+### Décision
+
+- `workflows` : `userId`, `name`, `enabled`.
+- `workflow_nodes` : `kind` (`TRIGGER`, `REACTION`, `CONDITION`), `type` (identifiant du catalogue), `branch`, `position`, `key` (nom utilisé dans les key paths, par exemple `node_2`) et `params` (JSONB).
+- `UNIQUE (workflowId, branch, position)` et `UNIQUE (workflowId, key)`.
+- Les règles de structure sont vérifiées par le serveur à l'enregistrement : un trigger en tête de `MAIN`, au plus une condition, toujours en dernier dans `MAIN`, et des nœuds en `THEN`/`ELSE` seulement après une condition. Une branche vide est valide (« sinon, ne rien faire »).
+
+### Conséquences
+
+- 1, 4 ou 50 réactions ne sont qu'un nombre de lignes : aucun maximum structurel.
+- L'ordre d'exécution se lit directement avec `ORDER BY branch, position`.
+- Des conditions imbriquées ou des branches qui se rejoignent demanderaient de passer à un graphe.
