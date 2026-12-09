@@ -254,21 +254,21 @@ validation du corps de requête échoue.
   contra
 
   Validation des    `class-validator`              Tags `binding`         Pydantic
-  champs                                                                  
+  champs
 
   Champs            Décorateurs comme              `binding:"required"`   Champs requis du modèle
-  obligatoires      `@IsNotEmpty()`                                       
+  obligatoires      `@IsNotEmpty()`
 
   Longueur maximale `@MaxLength()`                 `max=...`              `Field(max_length=...)`
 
   Propriétés        Rejet avec                     Ignorées par défaut ;  Ignorées par défaut ; rejet
   inconnues         `forbidNonWhitelisted: true`   rejet avec code        avec `extra="forbid"`
-                                                   additionnel            
+                                                   additionnel
 
   Réponse           `400 Bad Request`              `400 Bad Request` avec `422 Unprocessable Entity`
-  habituelle en cas                                `ShouldBindJSON`       
-  d'erreur de                                                             
-  validation                                                              
+  habituelle en cas                                `ShouldBindJSON`
+  d'erreur de
+  validation
   ----------------------------------------------------------------------------------------------------
 
 Les codes HTTP ne sont pas identiques, mais ils signalent tous qu'une
