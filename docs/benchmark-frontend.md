@@ -2,20 +2,20 @@
 
 Kylian Gicquel
 
-Milestone 1 (Plan). Statut : choix retenu, appuyé par la PoC.
+Milestone 1 (Plan), revue après la soutenance du Plan. Statut : choix retenu, appuyé par trois PoC.
 
 ---
 
 ## Pourquoi une étude
 
-Le sujet demande trois études : frontend, backend et persistance. Le client mobile a sa propre étude (`doc/benchmark-mobile.md`), celle-ci ne couvre donc que le client web.
+Le sujet demande trois études : frontend, backend et persistance. Le client mobile a sa propre étude (`etude-mobile.md`), celle-ci ne couvre que le client web.
 
-Le web a un rôle à part dans le projet : c'est le seul endroit où l'on construit les workflows (le builder). Le mobile, lui, sert seulement à les suivre.
+Le web a un rôle à part dans le projet : c'est le seul endroit où l'on construit les workflows (builder).
 
 Ce que le sujet impose au client web :
 
 - un builder pour assembler un trigger, une condition à deux branches et au moins quatre réactions, avec des références de données du type `{{ trigger.subject }}` ;
-- des services, actions et réactions lus depuis `about.json`, pas codés en dur ;
+- des services, actions et réactions lus depuis `about.json` ;
 - le respect du contrat OpenAPI exposé par le serveur ;
 - un login local et OIDC, et l'abonnement aux services via OAuth2 ;
 - le niveau AA des WCAG, avec un rapport d'audit ;
@@ -24,25 +24,27 @@ Ce que le sujet impose au client web :
 - un lancement avec Docker Compose ;
 - pas de framework full-stack.
 
+À la soutenance du Plan, on nous a fait remarquer que React, Vue et Angular étaient tous les trois en TypeScript, avec le même modèle : on comparait trois fois la même chose. Nous avons donc repris l'étude avec **trois langages différents**, et chacun a sa PoC.
+
 <br>
 
 ---
 
 ## Les candidats
 
-Nous avons retenu trois frameworks, tous utilisés en SPA : une application qui tourne entièrement dans le navigateur et ne fait qu'appeler l'API du serveur.
+On garde trois candidats, un par langage :
 
-1. **React**, avec Vite.
+- **React** (TypeScript) : la page est construite en HTML par du JavaScript ;
+- **Blazor WebAssembly** (C#) : la page est construite en HTML par un runtime .NET en WebAssembly ;
+- **Flutter Web** (Dart) : la page est dessinée dans un `<canvas>`, sans HTML. Flutter était aussi candidat dans l'étude mobile.
 
-2. **Vue 3**, avec Vite.
+Ce qu'on a écarté :
 
-3. **Angular.**
+- **Vue, Angular, Svelte** : même langage et même modèle que React, ils n'apportent rien de nouveau à la comparaison ;
+- **Next.js, Nuxt** : frameworks full-stack, le sujet les déconseille ;
+- **Leptos** (Rust) : écosystème web encore jeune et compétence en Rust trop légère.
 
-Deux options ont été écartées dès le départ.
-
-Next.js, Nuxt et SvelteKit en mode serveur sont des frameworks full-stack, et le sujet les déconseille. C'est dommage pour Next.js, que je connais bien, mais React avec Vite permet de garder toute cette expérience sans la partie serveur, qui revient à l'application server.
-
-Flutter Web dessine toute l'interface dans un `<canvas>`. Son accessibilité repose sur un arbre sémantique désactivé par défaut sur le web (il faut cliquer sur un bouton caché, ou l'activer dans le code avec `SemanticsBinding.instance.ensureSemantics()`), et les outils d'audit voient mal le contenu d'un canvas. Avec un niveau AA exigé et audité, c'était un risque trop important.
+Les trois candidats donnent des fichiers statiques servis par nginx, donc aucun problème avec Docker Compose. Ils ont aussi tous un générateur de client OpenAPI et de quoi gérer deux langues : ces points ne les départagent pas.
 
 <br>
 
@@ -50,18 +52,18 @@ Flutter Web dessine toute l'interface dans un `<canvas>`. Son accessibilité rep
 
 ## Les critères
 
-| Critère | Pourquoi | Poids |
-|---|---|---|
-| Couverture des besoins | Le builder est la partie la plus risquée de tout le front | 25 % |
-| Accessibilité | WCAG AA exigé et audité | 15 % |
-| Sécurité | Session, callbacks OAuth, contenu tiers affiché dans le builder | 20 % |
-| Compétences de l'équipe | MVP dans quatre semaines, peu de temps pour apprendre | 20 % |
-| Contrat OpenAPI | Un client généré ne compile plus si le serveur change | 10 % |
-| Cohérence avec le mobile | Partager les types de l'API et les traductions avec l'app Android | 5 % |
-| Écosystème | Documentation, communauté, maintenance | 5 % |
+Chaque critère vient d'une exigence du sujet :
 
+- **Builder de workflow (30 %)** : la partie la plus risquée du front, on ne la trouve pas déjà faite;
+- **Accessibilité (25 %)** : le niveau AA est exigé, avec un rapport d'audit;
+- **Sécurité (20 %)** : le builder affiche du contenu qui ne vient pas de nous (sujet d'un mail, nom de fichier);
+- **Prise en main (15 %)** : apprendre un nouveau langage (C# ou Dart) avant le MVP du 21/12 serait trop risqué;
+- **Poids de la page (10 %)** : le site doit marcher sur les navigateurs courants, y compris avec une connexion moyenne.
 
-Le build n'est pas un critère : les trois produisent des fichiers statiques servis par nginx, ce qui ne pose aucune difficulté avec Docker Compose.
+5 = répond au besoin sans effort, 
+4 = avec un point d'attention, 
+3 = faisable avec du travail en plus, 
+2 = gros risque.
 
 <br>
 
@@ -69,72 +71,48 @@ Le build n'est pas un critère : les trois produisent des fichiers statiques ser
 
 ## Comparaison
 
-### Couverture des besoins
+### Builder de workflow
 
-Le builder est ce qui nous inquiète le plus.
-
-React a React Flow, la référence pour les éditeurs de nœuds : nœuds personnalisés, connexions, validation, navigation au clavier. **Note : 5.**
-
-Vue a Vue Flow, un portage communautaire inspiré de React Flow, qui fait le travail. **Note : 4.**
-
-Angular a des bibliothèques comme ngx-vflow ou Foblex Flow, plus jeunes et beaucoup moins utilisées. On risquerait de tomber sur un manque au milieu du projet. **Note : 3.**
-
-Pour le reste (formulaires générés depuis `about.json`, liste des workflows, historique), les trois s'en sortent aussi bien.
+- **React : 5.** React Flow est la référence pour les éditeurs de nœuds, avec le clavier et ARIA documentés.
+- **Blazor : 3.** Z.Blazor.Diagrams existe, mais il est beaucoup moins utilisé : risque de tomber sur un manque en plein projet. Ça nous est arrivé dans la PoC : sa dernière version (3.0.5) n'affiche plus les liens avec .NET 10, on a dû revenir à la 3.0.4.1.
+- **Flutter Web : 2.** Pas d'équivalent sérieux, il faudrait dessiner nous-mêmes les nœuds et les liens.
 
 ### Accessibilité
 
-Les trois produisent du HTML classique, que les outils d'audit comme axe ou Lighthouse analysent directement.
-
-React Flow documente un support du clavier et d'ARIA. **Note : 4.**
-
-Vue s'audite avec les mêmes outils. **Note : 4.**
-
-Angular fournit en plus le module d'accessibilité de son CDK (gestion du focus, annonces pour les lecteurs d'écran). **Note : 4.**
-
+- **React : 4.** Du HTML classique, qu'on audite directement avec axe ou Lighthouse. Le point d'attention : rendre le builder utilisable au clavier. L'audit de la PoC a aussi trouvé un défaut : le petit lien « React Flow » en bas du graphe n'a pas assez de contraste, ça se corrige en CSS.
+- **Blazor : 4.** Pareil, Blazor produit du vrai HTML.
+- **Flutter Web : 2.** Tout est dans un `<canvas>`. Les lecteurs d'écran et les outils d'audit ne voient rien tant qu'on n'active pas l'accessibilité, désactivée par défaut sur le web. Dans la PoC, sans cette ligne, les cinq tests échouent. Et même activée, axe n'a pas pu vérifier 13 éléments (contre 2 pour Blazor) : il faudrait les auditer à la main.
 
 ### Sécurité
 
-Le détail est dans la partie suivante. En résumé : **4** pour React, **4** pour Vue, **5** pour Angular.
+- **React : 4.** Tout est échappé par défaut, mais il est possible d'insérer du HTML brut avec `dangerouslySetInnerHTML`.
+- **Blazor : 4.** Pareil, échappé par défaut sauf avec `MarkupString`.
+- **Flutter Web : 5.** Le texte est dessiné dans le canvas : pas de HTML, pas d'injection.
 
-Angular prend un point de plus parce qu'il protège davantage par défaut : il nettoie automatiquement le HTML et les URL insérés dans la page, et son client HTTP gère tout seul la protection CSRF. Avec React ou Vue, c'est à nous de le mettre en place.
+### Prise en main
 
-### Compétences de l'équipe
+- **React : 5.** J'ai déjà fait plusieurs applications en React et Next.js.
+- **Blazor : 2.** Nouveau langage et nouveau framework.
+- **Flutter Web : 2.** Pareil.
 
-J'ai déjà réalisé plusieurs applications et sites en React et Next.js, avec du SQL. Je peux être productif dès la première semaine. **Note : 5.**
+### Poids de la page
 
-Vue ressemble à React, mais reste un autre framework avec sa propre façon d'écrire les composants. **Note : 3.**
+Mesuré sur le build de chaque PoC (taille compressée).
 
-Angular demande d'apprendre beaucoup de choses en même temps : modules, injection de dépendances, RxJS. **Note : 2.**
-
-
-### Contrat OpenAPI
-
-Les trois sont en TypeScript, et les générateurs de client ne manquent pas : openapi-typescript avec openapi-fetch, orval ou @hey-api/openapi-ts, et openapi-generator a aussi une cible dédiée à Angular. Si un champ est renommé côté serveur, le client ne compile plus et on le voit tout de suite. **Note : 5 pour les trois.**
-
-### Cohérence avec le mobile
-
-Ça dépend du choix fait dans l'étude mobile. Si le mobile part sur React Native, React est le plus cohérent : même façon de penser les composants, même librairie de traduction (i18next), mêmes types générés. **Note : 5.**
-
-Avec Vue ou Angular, on pourrait toujours partager les types TypeScript, mais rien de plus. **Note : 3 pour les deux.**
-
-### Écosystème
-
-React a la plus grosse communauté et le plus grand choix de bibliothèques. **Note : 5.**
-
-Vue est porté par son équipe principale, Angular par Google avec des versions maintenues sur la durée. **Note : 4 pour les deux.**
+- **React : 5.** 131 Ko.
+- **Blazor : 3.** 2,9 Mo, à cause du runtime .NET. C'est 22 fois plus que React, mais le navigateur le garde en cache après la première visite.
+- **Flutter Web : 3.** 3,6 Mo, à cause du moteur de dessin. Même remarque.
 
 ### Synthèse
 
-| Critère | Poids | React | Vue | Angular |
+| Critère | Poids | React | Blazor | Flutter Web |
 |---|---|---|---|---|
-| Couverture des besoins | 25 | 5 | 4 | 3 |
-| Accessibilité | 15 | 4 | 4 | 4 |
+| Builder de workflow | 30 | 5 | 3 | 2 |
+| Accessibilité | 25 | 4 | 4 | 2 |
 | Sécurité | 20 | 4 | 4 | 5 |
-| Compétences | 20 | 5 | 3 | 2 |
-| Contrat OpenAPI | 10 | 5 | 5 | 5 |
-| Cohérence avec le mobile | 5 | 5 | 3 | 3 |
-| Écosystème | 5 | 5 | 4 | 4 |
-| **Total** | 100 | **4,65** | **3,85** | **3,60** |
+| Prise en main | 15 | 5 | 2 | 2 |
+| Poids de la page | 10 | 5 | 3 | 3 |
+| **Total** | 100 | **4,55** | **3,30** | **2,70** |
 
 Le total est la somme des notes multipliées par leur poids, divisée par 100.
 
@@ -142,94 +120,45 @@ Le total est la somme des notes multipliées par leur poids, divisée par 100.
 
 ---
 
-## Sécurité
+## Sécurité côté web
 
-Nous avons regardé les menaces qui touchent directement le client web.
+Ce qui compte le plus pour nous, c'est que du contenu tiers (un mail, un nom de fichier) ne puisse jamais s'exécuter dans la page. Le reste ne dépend pas du framework :
 
-### XSS
-
-Le builder et l'historique affichent du contenu qui ne vient pas de nous : le sujet d'un mail, un nom de fichier, des `{{ key paths }}` saisis par l'utilisateur.
-
-React échappe tout par défaut. Le risque n'existe qu'avec `dangerouslySetInnerHTML` ou des liens en `javascript:`.
-
-Vue échappe aussi par défaut, sauf avec `v-html`. À noter : Vue utilise la même syntaxe `{{ }}` que nos key paths. Ce n'est pas dangereux avec des templates compilés à l'avance, mais ça peut prêter à confusion.
-
-Angular échappe par défaut et nettoie automatiquement ce qu'on insère comme HTML ou comme URL.
-
-### Stockage de la session
-
-Ici, le framework ne change rien. Le mieux est un cookie `HttpOnly`, `Secure` et `SameSite` posé par le serveur : JavaScript ne peut pas le lire, donc une XSS ne peut pas le voler. On évite `localStorage`.
-
-
-### OAuth des services
-
-Quand un utilisateur s'abonne à un service, le fournisseur le renvoie vers notre callback. Ce callback doit arriver sur le serveur, pas sur le front : comme ça, le navigateur ne voit jamais les tokens des services. Le front se contente de lancer le parcours et d'afficher le résultat.
-
-Le front ne redirige jamais vers une adresse lue dans l'URL (un paramètre `?next=...` par exemple) sans la comparer à une liste fixe. Sinon, quelqu'un pourrait se servir de notre site pour renvoyer un utilisateur vers une page piégée.
-
-### Dépendances
-
-Les trois frameworks s'installent via npm et tirent beaucoup de paquets. Plus il y en a, plus le risque que l'un d'eux soit vulnérable ou compromis est grand. Il faudra les scanner régulièrement.
-
-
-### Nos règles côté web
-
-1. Jamais de HTML brut inséré dans la page, donc pas de `dangerouslySetInnerHTML`. Les valeurs et les key paths sont affichés comme du texte.
+1. Jamais de HTML brut inséré dans la page. Les valeurs et les key paths sont affichés comme du texte.
 2. Les liens qui viennent de données tierces sont filtrés : seulement `http` et `https`.
-3. Session dans un cookie `HttpOnly` (à confirmer avec le backend), jeton CSRF sur les requêtes qui modifient des données.
-4. Les callbacks OAuth arrivent sur le serveur, et le front ne suit que des redirections présentes dans une liste fixe.
-5. CSP stricte avec `frame-ancestors 'none'`.
-6. Le client ne fait qu'une pré-validation, pour le confort de l'utilisateur. C'est le serveur qui décide si un workflow est valide.
-7. `npm audit` (ou un outil équivalent) tourne dans la CI.
+3. Session dans un cookie `HttpOnly` plutôt que dans `localStorage` : une XSS ne pourra pas la voler.
+4. Les callbacks OAuth arrivent sur le serveur, pour que le navigateur ne voie jamais les tokens des services. Le front ne suit que des redirections présentes dans une liste fixe.
+5. CSP stricte
+6. Le client ne fait qu'une pré-validation des workflows. C'est le serveur qui décide.
+7. `npm audit` tournera dans la CI.
 
 <br>
 
 ---
 
-## Expérimentations et résultats
+## PoC
 
-La PoC est dans `poc/frontend/`, tout le code tient dans `main.jsx`. Elle ne commence pas le produit : elle vérifie trois affirmations de cette étude.
+Les PoC sont dans `poc/frontend/` (`react/`, `blazor/`, `flutter/`). La même page est écrite trois fois : un workflow d'exemple (un trigger Gmail, une condition, quatre réactions dans la branche oui et une dans la branche non) et un champ pour écrire un message avec des key paths.
 
-### Ce que nous avons testé
+```sh
+cd poc/frontend
+./run.sh
+./run.sh blazor
+```
 
-**React Flow affiche notre modèle de workflow.** On lui donne une liste de 7 nœuds et 6 liens : un trigger Gmail, une condition, quatre réactions dans la branche « oui » et une dans la branche « non ». Le schéma s'affiche sans qu'on ait rien dessiné nous-mêmes. Il est en lecture seule, sans glisser-déposer : la saisie se fait dans un champ de formulaire.
+Chaque PoC écrit ses résultats dans `results/` (`react.txt`, `blazor.txt`, `flutter.txt`).
 
-**Les key paths sont vérifiés.** Le message de `node_3` n'accepte que les clés publiées par les nœuds exécutés avant lui.
+| Test | React | Blazor | Flutter Web |
+|---|---|---|---|
+| Le workflow s'affiche avec ses deux branches | Oui, avec React Flow | Oui, avec Z.Blazor.Diagrams 3.0.4.1 | Oui, dessiné à la main |
+| `{{ trigger.subject }}` accepté, `{{ trigger.password }}` et `{{ node_4.event_id }}` refusés | Oui | Oui | Oui |
+| Le sujet `<img src=x onerror=alert(1)>` reste du texte | Oui | Oui | Oui |
+| Audit axe : violations WCAG AA | 1 (contraste du lien React Flow) | 0 | 0, mais seulement avec l'accessibilité activée à la main |
+| Éléments qu'axe n'a pas pu vérifier | 8 | 2 | 13 |
+| Poids au premier chargement (gzip) | 131 Ko | 2,9 Mo | 3,6 Mo |
+| Lignes de code de la page | 51 | 67 | 115 |
 
-| Saisie | Résultat observé |
-|---|---|
-| `{{ trigger.subject }}` | accepté, l'aperçu s'affiche |
-| `{{ trigger.password }}` | refusé : le trigger ne publie pas cette clé |
-| `{{ node_4.event_id }}` | refusé : `node_4` s'exécute après `node_3` |
-
-**Rien n'est exécuté.** Le sujet du mail d'exemple contient `<img src=x onerror=alert(1)>`. Dans l'aperçu, il s'affiche comme du texte et aucune alerte ne s'ouvre. React échappe la valeur, et la substitution n'est qu'un remplacement de texte.
-
-### Mesures
-
-Relevées le 30/11/2026 sur la PoC.
-
-| Mesure | Résultat |
-|---|---|
-| Versions | React 19.3.1, React Flow 12.12.1, Vite 7.3.8 |
-| Durée du build de production | 0,8 seconde |
-| Taille du JavaScript | 411,9 Ko, soit 131,6 Ko compressé (gzip) |
-| Paquets installés | 84 |
-| Vulnérabilités (`npm audit`) | 0 |
-
-### Ce que ça confirme
-
-La note de 5 sur la couverture des besoins tient : React Flow affiche directement le modèle imposé par le sujet, avec ses deux branches.
-
-La note de 4 en sécurité tient aussi : l'échappement par défaut de React a bloqué le HTML piégé sans aucun code de notre part, tant qu'on respecte la règle de ne jamais insérer de HTML brut.
-
-Vérifier les key paths côté client prend quelques lignes. C'est un confort pour l'utilisateur : le serveur refera la même vérification à l'enregistrement.
-
-### Limites
-
-- Tout est en dur : pas de serveur, pas de vrai `about.json`, et la liste des clés autorisées est écrite à la main.
-- L'accessibilité n'a pas été mesurée sur la PoC. L'audit avec axe sera fait sur le vrai client.
-- Vue et Angular n'ont pas été testés en pratique : leurs notes reposent sur la documentation.
-- 84 paquets pour une seule page : le vrai client en aura davantage (routage, client API, traductions), il faudra relancer `npm audit` régulièrement.
+Limites : tout est en dur (pas de serveur, pas de vrai `about.json`), et un audit automatique ne remplace pas des tests à la main, au clavier et avec un lecteur d'écran.
 
 <br>
 
@@ -239,26 +168,15 @@ Vérifier les key paths côté client prend quelques lignes. C'est un confort po
 
 Nous partons sur **React avec Vite**, en TypeScript, avec un client API généré depuis l'OpenAPI.
 
-Ce qui a fait la différence :
+- Le builder est la partie la plus risquée, et React Flow est ce qui existe de plus abouti pour ça. Blazor n'a qu'une bibliothèque peu utilisée, Flutter Web rien du tout.
+- React produit du HTML qu'on audite directement, Flutter Web non.
+- Je connais déjà bien React.
 
-- le builder est la partie la plus risquée, et React Flow est ce qui existe de plus abouti pour ça, clavier et ARIA compris ;
-- je connais déjà bien React, ce qui réduit le risque pour un MVP dans quatre semaines ;
-- le HTML produit s'audite directement avec les outils d'accessibilité ;
-- si le mobile part sur React Native, on partage les types et les traductions ;
-- la PoC montre que React Flow affiche notre modèle de workflow et que les données tierces restent du texte.
+En bonus, le mobile est parti sur React Native : on pourra partager les types de l'API et les traductions.
 
-Nous reviendrons sur ce choix si React Flow ne permet pas de construire un builder accessible au clavier.
+On reviendra sur ce choix si React Flow ne permet pas de faire un builder accessible au clavier.
 
-<br>
-
----
-
-## Ce qui reste ouvert
-
-**Le mode d'authentification.** Cookie de session ou token Bearer : c'est à décider avec l'étude backend.
-
-**Le lien avec le mobile.** Si l'étude mobile retient React Native, on mettra en commun le client API généré et les fichiers de traduction.
-
+**Reste ouvert :** le serveur renvoie aujourd'hui un JWT en `Bearer`, alors que côté web on préfère un cookie `HttpOnly`. À décider avec le backend avant de coder le login.
 
 <br>
 
@@ -268,9 +186,7 @@ Nous reviendrons sur ce choix si React Flow ne permet pas de construire un build
 
 - Sujet AREA : `area-project.pdf` (v6.4.0)
 - React Flow : https://reactflow.dev
-- Vue Flow : https://vueflow.dev
-- Angular, sécurité : https://angular.dev/best-practices/security
-- Flutter, accessibilité : https://docs.flutter.dev (section Accessibility)
+- Z.Blazor.Diagrams : https://blazor-diagrams.zhaytam.com
+- Flutter Web, accessibilité : https://docs.flutter.dev/platform-integration/web
 - WCAG 2.2 : https://www.w3.org/TR/WCAG22/
-- WCAG 2.2, critère 2.5.7 : https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html
 - OWASP, XSS Prevention Cheat Sheet : https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
