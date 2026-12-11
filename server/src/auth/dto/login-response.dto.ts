@@ -9,13 +9,18 @@ class LoginUserDto {
 }
 
 export class LoginResponseDto {
-  @ApiProperty({ description: 'Jeton JWT à envoyer dans Authorization: Bearer' })
-  accessToken!: string;
+  @ApiProperty({
+    description: 'Jeton de session opaque à envoyer dans Authorization: Bearer',
+  })
+  sessionToken!: string;
 
   @ApiProperty({ example: 'Bearer' })
   tokenType!: string;
 
-  @ApiProperty({ example: 3600 })
+  @ApiProperty({
+    example: 604800,
+    description: 'Durée absolue maximale de la session en secondes',
+  })
   expiresIn!: number;
 
   @ApiProperty({ type: LoginUserDto })
