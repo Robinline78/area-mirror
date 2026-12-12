@@ -116,3 +116,33 @@ model WorkflowNode {
   @@unique([workflowId, key]) // une référence {{ node_2.x }} désigne un seul nœud
   @@map("workflow_nodes")
 }
+
+model Hook {
+  id           String    @id @default(uuid())
+  workflowId   String    @unique // un hook par workflow
+  workflow     Workflow  @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  cursor       String?   // état propre au service : dernier id vu, date, page token…
+  lastPolledAt DateTime?
+  events       HookEvent[]
+
+  @@map("hooks")
+}
+
+model HookEvent {
+  id              String   @id @default(uuid())
+  hookId          String
+  hook            Hook     @relation(fields: [hookId], references: [id], onDelete: Cascade)
+  externalEventId String   // id de l'occurrence chez le service : id du mail, de l'issue…
+  receivedAt      DateTime @default(now())
+
+  @@unique([hookId, externalEventId]) // un événement déjà vu est refusé par la base
+  @@map("hook_events")
+}
+
+enum RunStatus {
+  RUNNING
+  SUSPENDED // AI-REVIEW : en attente d'une revue humaine
+  SUCCEEDED
+  FAILED
+  REJECTED  // AI-REVIEW : refusé, distinct d'un échec
+}
