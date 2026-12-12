@@ -8,9 +8,10 @@ contrat OpenAPI JSON sur `/openapi.json`.
 ## Démarrage
 
 1. Copier `.env.example` vers `.env`, puis renseigner `DATABASE_URL`.
-   En production, renseigner également les paramètres SMTP pour envoyer les
-   codes de confirmation. En développement sans SMTP, le code est retourné
-   temporairement dans la réponse à l'inscription.
+   En local, laisser `RESEND_FROM_EMAIL` vide : l'API renvoie un lien de
+   confirmation à ouvrir dans le navigateur, sans envoyer de courriel. Pour
+   envoyer réellement les courriels, renseigner `RESEND_API_KEY` et un
+   `RESEND_FROM_EMAIL` appartenant à un domaine vérifié dans Resend.
 2. Depuis `server/`, installer les dépendances et appliquer les migrations :
 
    ```sh
@@ -27,8 +28,8 @@ Le serveur écoute sur le port `3000` (ou `PORT`).
   sont disponibles, `503` sinon.
 - `POST /auth/register` accepte `{"email":"...","password":"..."}` et
   demande la confirmation du compte. Le mot de passe doit contenir entre 12 et
-  128 caractères. Un code aléatoire à usage unique est envoyé par courriel ;
-  hors production et sans SMTP, il est inclus dans la réponse pour les essais.
+  128 caractères. Avec Resend configuré, un email contenant un lien est envoyé ;
+  sinon, un lien local est retourné dans `confirmationUrl`.
 - `POST /auth/confirm-email` accepte `{"token":"..."}`. Le code expire après
   24 heures et ne peut être utilisé qu'une fois.
 - `POST /auth/login` accepte `{"email":"...","password":"..."}` et renvoie
@@ -40,6 +41,6 @@ Les mots de passe sont hachés avec scrypt et un sel aléatoire. Les codes de
 confirmation ne sont stockés qu'en SHA-256 ; ils ne sont ni des mots de passe ni
 des jetons de session.
 
-Exemple de parcours local : récupérer `confirmationToken` dans la réponse de
-l'inscription sans SMTP, le poster sur `/auth/confirm-email`, puis se connecter
-sur `/auth/login`. En production, le code est reçu par courriel.
+Exemple de parcours local : ouvrir `confirmationUrl` dans la réponse de
+l'inscription, cliquer sur « Confirmer mon email », puis se connecter sur
+`/auth/login`.
