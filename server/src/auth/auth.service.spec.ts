@@ -79,7 +79,7 @@ describe('AuthService registration and confirmation', () => {
     const emailService = {
       isConfigured: false,
       assertDeliveryAvailable: vi.fn(),
-      sendConfirmationCode: vi.fn().mockResolvedValue(undefined),
+      sendConfirmationLink: vi.fn().mockImplementation(async (_email: string, token: string) => `http://localhost:5173/confirm-email?token=${token}`),
     };
     service = new AuthService(
       prisma as unknown as PrismaService,
@@ -92,10 +92,11 @@ describe('AuthService registration and confirmation', () => {
       email: '  Alex@example.com ',
       password: 'a-long-test-password',
     });
-    const confirmationToken =
-      'confirmationToken' in registration
-        ? registration.confirmationToken
+    const confirmationUrl =
+      'confirmationUrl' in registration
+        ? registration.confirmationUrl
         : undefined;
+    const confirmationToken = new URL(confirmationUrl!).searchParams.get('token')!;
 
     expect(registration.message).toContain('confirmation instructions');
     expect(confirmationToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
