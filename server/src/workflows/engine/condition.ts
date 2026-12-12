@@ -118,3 +118,21 @@ export function evaluateCondition({
     }
   }
 }
+
+export function chooseBranch(result: boolean): 'THEN' | 'ELSE' {
+  return result ? 'THEN' : 'ELSE';
+}
+
+export interface BranchNode {
+  branch: Branch;
+  position: number;
+}
+
+export function nodesOfBranch<T extends BranchNode>(
+  nodes: readonly T[],
+  branch: Branch,
+): T[] {
+  return nodes
+    .filter((node) => node.branch === branch)
+    .sort((a, b) => a.position - b.position);
+}
