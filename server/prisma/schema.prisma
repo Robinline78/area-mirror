@@ -8,16 +8,43 @@ datasource db {
 }
 
 model User {
-  id            String                @id @default(uuid())
-  email         String                @unique
-  passwordHash  String? // null = account created via OIDC only
-  confirmedAt   DateTime? // null = not confirmed
-  createdAt     DateTime              @default(now())
-  identities    ExternalIdentity[]
-  subscriptions ServiceSubscription[]
-  workflows     Workflow[]
+  id                String                  @id @default(uuid())
+  email             String                  @unique
+  passwordHash      String? // null = account created via OIDC only
+  confirmedAt       DateTime? // null = not confirmed
+  createdAt         DateTime                @default(now())
+  identities        ExternalIdentity[]
+  subscriptions     ServiceSubscription[]
+  workflows         Workflow[]
+  authSessions      AuthSession[]
+  confirmationToken EmailConfirmationToken?
 
   @@map("users")
+}
+
+model AuthSession {
+  id         String    @id @default(uuid())
+  tokenHash  String    @unique
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+model EmailConfirmationToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@map("email_confirmation_tokens")
 }
 
 model ExternalIdentity {
