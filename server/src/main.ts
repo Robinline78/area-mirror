@@ -6,6 +6,7 @@ import { ApiExceptionFilter } from './common/filters/api-exception.filter.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  app.useGlobalFilters(new ApiExceptionFilter());
   const webOrigin = new URL(process.env.WEB_APP_URL ?? 'http://localhost:5173').origin;
   app.enableCors({ origin: webOrigin });
 
