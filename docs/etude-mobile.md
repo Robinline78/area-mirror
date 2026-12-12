@@ -159,8 +159,10 @@ Limites :
 
 ## 8. Questions ouvertes
 
-- **Mode d'authentification** : token Bearer ou cookie, à décider avec l'étude backend. Sur mobile,
-  un token Bearer dans expo-secure-store est le plus simple, c'est ce que fait la PoC.
+- **Mode d'authentification** : décidé dans
+  [`ADR-0003`](ADR/ADR-0003-authentication-sessions.md). Le mobile utilise un
+  jeton de session opaque Bearer dans SecureStore ; le cookie `HttpOnly` est
+  réservé au client web. La PoC React utilise déjà SecureStore.
 - **Retour dans l'app après une connexion OAuth** : un schéma `area://` suffit pour le MVP ; des
   liens `https://` vérifiés (Android App Links) seraient plus sûrs mais demandent un domaine.
 
