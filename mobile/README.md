@@ -37,6 +37,28 @@ Le code se recharge à chaque sauvegarde. La première fois, `--tunnel` propose 
 `npm run android` ouvre directement l'app sur un émulateur ou un téléphone branché en USB (il faut
 alors `adb`).
 
+## Régler l'adresse du serveur
+
+Depuis l'accueil : « Régler l'adresse du serveur ». « Tester la connexion » appelle `GET /health`,
+« Enregistrer » garde l'adresse sur le téléphone (AsyncStorage : ce n'est pas un secret).
+
+| L'app tourne… | Adresse à saisir |
+|---|---|
+| sur l'émulateur Android | `http://10.0.2.2:3000` (10.0.2.2 désigne le PC qui lance l'émulateur) |
+| sur un téléphone (Expo Go ou APK) | `http://<IP du PC>:3000`, téléphone et PC sur le même réseau |
+| avec un serveur en ligne | `https://…` |
+
+`http://` n'est accepté que vers une adresse du réseau local (`192.168.x.x`, `10.x.x.x`, `172.16`
+à `172.31.x.x`, `localhost`) ; toute autre adresse doit être en `https://`. Pourquoi, et ce que ça
+coûte : [ADR-0003](../docs/ADR/ADR-0003-http-reseau-local.md).
+
+Si le téléphone ne joint pas le PC alors que l'adresse est bonne, le Wi-Fi isole peut-être les
+appareils entre eux (fréquent sur les Wi-Fi d'école) : connecter le PC au partage de connexion du
+téléphone.
+
+Dans le navigateur (`npm run web`), le test échoue tant que le serveur n'autorise pas les requêtes
+venant d'une autre origine (CORS).
+
 ## Construire l'APK
 
 Le projet Android (`android/`) n'est pas versionné : Expo le génère à partir de `app.json`.
@@ -70,5 +92,8 @@ Si une dépendance indirecte pose problème (exemple : `react-dom` doit avoir la
 
 - `src/app/` : les écrans (Expo Router : un fichier = un écran, `_layout.tsx` = la navigation,
   `+not-found.tsx` = page introuvable).
+- `src/api/` : l'accès au serveur. `address.ts` (validation de l'adresse) et `health.ts`
+  (appel à `/health`) n'importent pas React Native, ils se testent sans téléphone ;
+  `storage.ts` range l'adresse du serveur.
 - `app.json` : configuration de l'app. Les permissions Android ajoutées par défaut par Expo y sont
   retirées (`blockedPermissions`), voir la section 5 de l'étude mobile.
