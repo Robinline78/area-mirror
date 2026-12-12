@@ -176,13 +176,13 @@ export class AuthService {
         expiresAt: new Date(Date.now() + CONFIRMATION_TTL_MS),
       },
     });
-    await this.emailService.sendConfirmationCode(email, token);
+    const confirmationUrl = await this.emailService.sendConfirmationLink(email, token);
 
     return {
       message: GENERIC_REGISTER_MESSAGE,
       ...(process.env.NODE_ENV !== 'production' &&
       !this.emailService.isConfigured
-        ? { confirmationToken: token }
+        ? { confirmationUrl }
         : {}),
     };
   }

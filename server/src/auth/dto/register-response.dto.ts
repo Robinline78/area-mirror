@@ -8,9 +8,8 @@ export class RegisterResponseDto {
   message!: string;
 
   @ApiPropertyOptional({
-    description:
-      'Development only: one-time confirmation code when SMTP is not configured.',
-    example: 's3cure-one-time-code',
+    description: 'Development only: confirmation URL when Resend is not configured.',
+    example: 'http://localhost:5173/confirm-email?token=one-time-token',
   })
-  confirmationToken?: string;
+  confirmationUrl?: string;
 }
