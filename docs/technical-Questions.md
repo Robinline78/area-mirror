@@ -47,10 +47,12 @@ Voir la section 2 de ce document.
 ### Gabriel Witkiewicz
 
 **Question technique :**\
-À définir.
+Comment conserver un historique d'exécution utile au diagnostic (SYS-OBS)
+sans que la base devienne une copie des données personnelles des services
+connectés ?
 
 **Réponse préparée :**\
-À compléter.
+Voir la section 4 de ce document.
 
 ### Robin Wipff
 
@@ -436,3 +438,121 @@ l'APK de joindre notre serveur.
 - l'APK se connecte au serveur lancé avec Docker Compose ;
 - une adresse publique en `http://` est refusée par l'app ;
 - les tests du filtre passent (`npm test` dans `mobile/`).
+
+------------------------------------------------------------------------
+
+## 4. Défense technique --- Gabriel Witkiewicz
+
+### Question
+
+**Comment conserver un historique d'exécution utile au diagnostic (SYS-OBS)
+sans que la base devienne une copie des données personnelles des services
+connectés ?**
+
+### 4.1. Le problème
+
+- À chaque exécution, le moteur enregistre ce que chaque nœud a reçu et
+  produit (tables `workflow_runs` et `run_steps`). C'est ce qui permet de
+  comprendre pourquoi un workflow est parti en `ELSE` ou a échoué, et c'est
+  la base de SYS-OBS.
+- Mais ces valeurs viennent des services connectés : le sujet et
+  l'expéditeur d'un mail, le contenu d'une issue d'un projet pro, un nom de
+  fichier.
+- Après substitution des key paths, les paramètres eux-mêmes contiennent
+  ces données : `"Mail de {{ trigger.sender }}"` devient l'adresse en clair.
+
+Résultat : si on stocke tout, la base devient au fil des exécutions une
+copie des mails et des projets de chaque utilisateur.
+
+### 4.2. Pourquoi c'est important
+
+Si la base fuite (sauvegarde volée, dump, accès non autorisé), tout cet
+historique fuite avec. Il faut donc un équilibre : garder assez
+d'information pour diagnostiquer, sans garder le contenu lui-même.
+
+### 4.3. Les solutions possibles
+
+| Solution | Avantage | Problème |
+|---|---|---|
+| Tout stocker en clair | Diagnostic complet | La base devient une copie des données personnelles. |
+| Ne rien stocker | Aucune donnée exposée | Plus de diagnostic, SYS-OBS n'a plus de sens. |
+| Chiffrer avec le mot de passe de l'utilisateur | Seul l'utilisateur peut lire | Impossible : les workflows tournent sans lui, et le serveur ne garde que le hash du mot de passe. |
+| Chiffrer avec une clé publique, la clé privée protégée par le mot de passe | Le serveur écrit sans pouvoir relire | Voir 4.4. |
+| Chiffrer côté serveur, clé dans l'environnement | Simple, protège un dump de la base | C'est la feature SEC-CRYPTO, non retenue. La clé est sur le même serveur que la base. |
+| Ne garder que le nécessaire, pendant une durée limitée | Peu de données exposées, diagnostic conservé | Il faut décider, type de nœud par type de nœud, ce qui est nécessaire. |
+
+### 4.4. Pourquoi le chiffrement n'a pas été retenu
+
+La clé publique est la seule piste de chiffrement qui tienne avec des
+exécutions sans l'utilisateur, mais elle coûte cher :
+
+- les utilisateurs connectés par OIDC (Google…) n'ont pas de mot de passe
+  local ;
+- un mot de passe oublié rend tout l'historique illisible ;
+- l'administrateur et le dashboard SYS-OBS ne peuvent plus lire le
+  contenu, ce qui va contre l'objectif d'observabilité ;
+- surtout, les **tokens OAuth sont stockés en clair**
+  ([ADR-0002](ADR/ADR-0002-db-schema.md)). Si la base fuite, l'attaquant
+  n'a pas besoin de l'historique : avec le token, il lit tous les mails,
+  pas seulement ceux passés par un workflow. Chiffrer l'historique en
+  laissant les tokens en clair protège le mauvais endroit. Si on chiffre
+  un jour, il faut commencer par les tokens.
+
+### 4.5. Le choix fait
+
+**1. Stocker la forme plutôt que le contenu.**
+
+- Pour l'`input` d'un nœud, on garde le paramètre **avant substitution**
+  (`"Mail de {{ trigger.sender }}"`), plus la forme des valeurs injectées.
+- Pour les valeurs, on garde leur forme : `subject: string(42)`,
+  `amount: number`, `attachment: absent`.
+
+Ça suffit pour diagnostiquer : on voit qu'une condition est partie en
+`ELSE` parce que `amount` était absent, sans voir le sujet du mail.
+
+**2. Garder quelques éléments utiles, déclarés par le catalogue.**
+Chaque type de nœud déclare déjà les clés qu'il publie. On ajoute à
+chaque clé une indication : gardée telle quelle (identifiant, date,
+statut) ou réduite à sa forme (sujet, contenu, adresse). Pour un mail, on
+garde par exemple son identifiant et son heure, pas son sujet. C'est le
+connecteur qui décide, et la règle s'écrit dans le HOWTOCONTRIBUTE.
+
+**3. Supprimer l'historique au bout d'une semaine.**
+Une tâche planifiée efface les exécutions de plus de 7 jours.
+
+**4. Une exception pour AI-REVIEW.**
+Un run en attente de validation humaine (`SUSPENDED`) doit garder son
+contexte complet, sinon il ne peut pas reprendre, et la personne qui
+valide doit voir les vraies valeurs. On garde donc tout pendant la
+review, et on supprime ce contexte dès que le run est validé ou refusé.
+C'est un point coordonné avec Kylian.
+
+**5. Ne jamais stocker un objet d'erreur.**
+On ne garde que le message, tronqué. Une erreur HTTP contient souvent la
+requête, avec le header `Authorization` et donc le token.
+
+### 4.6. Ce qui est fait, et ce qu'il reste
+
+Fait, dans l'exécuteur
+([`executor.ts`](../server/src/workflows/engine/executor.ts)) :
+
+- l'enregistrement des steps au fur et à mesure ;
+- le message d'erreur seul, avec un test qui vérifie que le token d'un
+  faux header n'arrive pas dans l'historique.
+
+Reste à faire :
+
+1. stocker la forme et le paramètre avant substitution, à la place des
+   valeurs (aujourd'hui, l'exécuteur stocke encore les valeurs) ;
+2. ajouter l'indication « gardée / réduite » aux sorties du catalogue ;
+3. la suppression après 7 jours et la purge du contexte AI-REVIEW ;
+4. écrire la décision dans un ADR.
+
+### 4.7. Ce que je pourrai montrer en direct
+
+- un workflow s'exécute ; son historique montre le chemin suivi, les
+  statuts et la forme des valeurs, mais pas le sujet du mail ;
+- un test exécute un workflow avec une valeur sensible et vérifie qu'elle
+  n'apparaît nulle part dans `run_steps` ;
+- un dump de la table `run_steps`, pour montrer ce qu'un attaquant y
+  trouverait.
