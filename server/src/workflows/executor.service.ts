@@ -7,12 +7,14 @@ import {
   type RunResult,
   type StepRecorder,
 } from './engine/executor.js';
+import { ServiceAccess } from './service-access.service.js';
 
 @Injectable()
 export class ExecutorService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly catalog: ServiceCatalog,
+    private readonly access: ServiceAccess,
   ) {}
 
   /** Exécute un workflow activé et enregistre l'historique ; renvoie l'id du run, ou null. */
@@ -56,49 +58,14 @@ export class ExecutorService {
     return run.id;
   }
 
-  /** Vérifie que le service est activé et, s'il passe par OAuth, que le compte est connecté. */
   private async runReaction(
     userId: string,
     type: string,
     params: unknown,
     signal: AbortSignal,
   ): Promise<Record<string, unknown>> {
-    const service = this.catalog.serviceOf(type);
-    if (!service) throw new Error(`Unknown node type: ${type}`);
-
-    const row = await this.prisma.service.findUnique({
-      where: { id: service.id },
-    });
-    if (row?.disabledAt) {
-      throw new Error(`Service ${service.id} is disabled`);
-    }
-
-    const accessToken =
-      service.auth === 'oauth2'
-        ? await this.accessTokenOf(userId, service.id)
-        : undefined;
+    const { accessToken } = await this.access.contextFor(userId, type);
     return this.catalog.runReaction(type, params, { signal, accessToken });
-  }
-
-  // Le rafraîchissement d'un token expiré relève du flux OAuth (#39).
-  private async accessTokenOf(
-    userId: string,
-    serviceId: string,
-  ): Promise<string> {
-    const subscription = await this.prisma.serviceSubscription.findUnique({
-      where: { userId_serviceId: { userId, serviceId } },
-      include: { token: true },
-    });
-    const token = subscription?.token;
-    if (
-      subscription?.status !== 'ACTIVE' ||
-      !token ||
-      token.revokedAt ||
-      (token.expiresAt && token.expiresAt <= new Date())
-    ) {
-      throw new Error(`Reconnect your ${serviceId} account`);
-    }
-    return token.accessToken;
   }
 
   private recorderFor(runId: string): StepRecorder {
