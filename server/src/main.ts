@@ -1,10 +1,12 @@
-import 'dotenv/config';
+import { config } from 'dotenv';
+import { resolve } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
 import { ApiExceptionFilter } from './common/filters/api-exception.filter.js';
 
 async function bootstrap() {
+  config({ path: resolve(process.cwd(), '../.env') });
   const app = await NestFactory.create(AppModule);
   app.useGlobalFilters(new ApiExceptionFilter());
   const webOrigin = new URL(process.env.WEB_APP_URL ?? 'http://localhost:5173').origin;
@@ -21,6 +23,9 @@ async function bootstrap() {
     jsonDocumentUrl: '/openapi.json',
   });
 
-  await app.listen(process.env.PORT ?? 3000);
+  const port = process.env.PORT ?? 3000;
+  await app.listen(port);
+  const apiUrl = `http://localhost:${port}`;
+  console.info(`\nAREA is ready:\n  Frontend: ${process.env.WEB_APP_URL ?? 'http://localhost:5173'}\n  Backend:  ${apiUrl}\n  Swagger:  ${apiUrl}/docs\n  OpenAPI:  ${apiUrl}/openapi.json\n`);
 }
 await bootstrap();
