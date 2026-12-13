@@ -15,11 +15,82 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The mirror job copies this workflow to the Epitech repository: run the CI here only.
 jobs:
+  server:
+    name: Server
+    if: github.repository == 'Robinline78/area-mirror'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    env:
+      # Prisma needs it to generate its client; nothing connects to this database.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  web:
+    name: Web
+    if: github.repository == 'Robinline78/area-mirror'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  mobile:
+    name: Mobile
+    if: github.repository == 'Robinline78/area-mirror'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
+
   ci-ok:
     name: CI OK
-    # needs: [lint, test, build]
-    if: ${{ !cancelled() && vars.MIRROR_URL != '' }}
+    needs: [server, web, mobile]
+    if: ${{ !cancelled() && github.repository == 'Robinline78/area-mirror' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check job results

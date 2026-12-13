@@ -23,10 +23,10 @@ const edges = [
   { id: 'e6', source: 'condition', target: 'node_5', label: 'non' },
 ]
 
-// node_3 ne peut utiliser que les clé publié par les nœuds executé avant lui.
+// node_3 utilise les clé publié avant lui
 const allowed = ['trigger.subject', 'trigger.from', 'node_1.file_url', 'node_2.row_id']
 
-// Data example le sujet a du HTML pour verifier qu'il n'est jamais interprété.
+// verif de l'interpretation du html : ne doit pas l'etre
 const sample = new Map([
   ['trigger.subject', 'Facture <img src=x onerror=alert(1)>'],
   ['trigger.from', 'compta@example.com'],
