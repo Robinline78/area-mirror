@@ -24,6 +24,7 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
       HOOK_POLL_INTERVAL_MS: ${HOOK_POLL_INTERVAL_MS:-30000}
+      RUN_RETENTION_DAYS: ${RUN_RETENTION_DAYS:-7}
     ports:
       - "3000:3000"
     depends_on:

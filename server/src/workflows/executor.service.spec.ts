@@ -149,13 +149,28 @@ it('runs the reactions through the catalog and records the run', async () => {
   expect(run).toMatchObject({ status: 'SUCCEEDED', error: undefined });
   expect(steps.node_2).toMatchObject({
     status: 'SUCCEEDED',
-    input: { message: 'hi' },
-    output: { message: 'hi' },
+    input: {
+      params: { message: '{{ trigger.message }}' },
+      values: { 'trigger.message': 'string(2)' },
+    },
+    output: { message: 'string(2)' },
   });
   expect(steps.node_3).toMatchObject({
     status: 'SUCCEEDED',
-    output: { id: 'mail_1' },
+    output: { id: 'string(6)' },
   });
+});
+
+it('never writes the content of the event to run_steps', async () => {
+  const { service, prisma } = setup();
+
+  await service.run('wf_1', { message: 'Salaire confidentiel de Alice' });
+
+  const written = JSON.stringify([
+    prisma.runStep.create.mock.calls,
+    prisma.runStep.update.mock.calls,
+  ]);
+  expect(written).not.toContain('Salaire');
 });
 
 it('passes the user token and an abort signal to an oauth2 reaction', async () => {

@@ -38,9 +38,15 @@ déclarées dans `outputs`.
      rend le poll testable.
 
    Voir [`timer.service.ts`](../server/src/services/timer/timer.service.ts).
-5. Ajouter la définition à la liste passée au `ServiceCatalog` dans
+5. Déclarer, si besoin, `recordedOutputs` : les sorties gardées telles quelles
+   dans l'historique des exécutions. Par défaut, l'historique ne garde que la
+   **forme** de chaque sortie (`string(42)`, `number`, `absent`…), jamais son
+   contenu. N'y mettre que des valeurs sans donnée personnelle : identifiants,
+   dates, statuts. Jamais un sujet de mail, un contenu ou une adresse
+   ([ADR-0007](ADR/ADR-0007-historique-executions.md)).
+6. Ajouter la définition à la liste passée au `ServiceCatalog` dans
    [`services.module.ts`](../server/src/services/services.module.ts).
-6. Ajouter des tests de validation, d'exécution et de clés publiées.
+7. Ajouter des tests de validation, d'exécution et de clés publiées.
 
 Le catalogue stocke les types dans une `Map`, sait distinguer les triggers
 (`actions`) des réactions et fournit `outputsOf(type)`,

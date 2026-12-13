@@ -83,6 +83,7 @@ async function run(
     fail?: string;
     runReaction?: RunReaction;
     timeoutMs?: number;
+    recordedOutputsOf?: (type: string) => readonly string[];
   } = {},
 ) {
   const rec = fakeRecorder();
@@ -91,6 +92,7 @@ async function run(
     runReaction: options.runReaction ?? reactions.runReaction,
     recorder: rec.recorder,
     timeoutMs: options.timeoutMs,
+    recordedOutputsOf: options.recordedOutputsOf,
   });
   return { result, ...rec, calls: reactions.calls };
 }
@@ -172,18 +174,39 @@ describe('data between nodes', () => {
     ]);
   });
 
-  it('records substituted inputs and outputs', async () => {
-    const { starts, ends } = await run(bigInvoice);
+  it('records the parameters before substitution and the shape of injected values', async () => {
+    const { starts } = await run(bigInvoice);
 
     expect(starts.find((s) => s.nodeKey === 'trigger')).toEqual({
       nodeKey: 'trigger',
       nodeType: 'gmail.new_mail',
     });
-    expect(ends.trigger).toEqual({ status: 'SUCCEEDED', output: bigInvoice });
     expect(starts.find((s) => s.nodeKey === 'node_3')?.input).toEqual({
-      left: 742,
-      operator: 'gt',
-      right: 500,
+      params: { left: '{{ trigger.amount }}', operator: 'gt', right: 500 },
+      values: { 'trigger.amount': 'number' },
+    });
+    expect(starts.find((s) => s.nodeKey === 'node_4')?.input).toEqual({
+      params: { title: '{{ trigger.subject }}', ref: '{{ node_2.messageId }}' },
+      values: {
+        'trigger.subject': 'string(7)',
+        'node_2.messageId': 'string(5)',
+      },
+    });
+  });
+
+  it('records a missing value as absent, which explains an ELSE', async () => {
+    const { starts } = await run({ subject: 'Sans montant' });
+    expect(starts.find((s) => s.nodeKey === 'node_3')?.input).toMatchObject({
+      values: { 'trigger.amount': 'absent' },
+    });
+  });
+
+  it('reduces outputs to their shape, except the condition result', async () => {
+    const { ends } = await run(bigInvoice);
+
+    expect(ends.trigger).toEqual({
+      status: 'SUCCEEDED',
+      output: { subject: 'string(7)', amount: 'number' },
     });
     expect(ends.node_3).toEqual({
       status: 'SUCCEEDED',
@@ -191,8 +214,28 @@ describe('data between nodes', () => {
     });
     expect(ends.node_4).toEqual({
       status: 'SUCCEEDED',
-      output: { url: 'https://example.com/issue/1' },
+      output: { url: 'string(27)' },
     });
+  });
+
+  it('keeps as-is the outputs the catalog declares as recorded', async () => {
+    const { ends } = await run(bigInvoice, workflow, {
+      recordedOutputsOf: (type) =>
+        type === 'github.create_issue' ? ['url'] : [],
+    });
+
+    expect(ends.node_4.output).toEqual({ url: 'https://example.com/issue/1' });
+    expect(ends.node_2.output).toEqual({ messageId: 'string(5)' });
+  });
+
+  it('never writes a value of the event to the history', async () => {
+    const secret = { subject: 'Salaire confidentiel de Alice', amount: 742 };
+    const { starts, ends, calls } = await run(secret);
+
+    // Les réactions reçoivent bien la vraie valeur...
+    expect(JSON.stringify(calls)).toContain('Salaire confidentiel');
+    // ...mais elle n'apparaît nulle part dans ce qui est enregistré.
+    expect(JSON.stringify({ starts, ends })).not.toContain('Salaire');
   });
 });
 

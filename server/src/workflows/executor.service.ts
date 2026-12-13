@@ -39,6 +39,7 @@ export class ExecutorService {
         runReaction: (type, params, signal) =>
           this.runReaction(workflow.userId, type, params, signal),
         recorder: this.recorderFor(run.id),
+        recordedOutputsOf: (type) => this.catalog.recordedOutputsOf(type),
       });
     } catch {
       result = {

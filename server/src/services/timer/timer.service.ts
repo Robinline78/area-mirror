@@ -32,6 +32,7 @@ export const timerService: ServiceDefinition = {
         },
       ],
       outputs: OUTPUTS,
+      recordedOutputs: OUTPUTS, // dates et heures : pas de donnée personnelle
       poll: async (params, context) => pollEveryDay(params, context),
     },
     {
@@ -51,6 +52,7 @@ export const timerService: ServiceDefinition = {
         },
       ],
       outputs: OUTPUTS,
+      recordedOutputs: OUTPUTS, // dates et heures : pas de donnée personnelle
       poll: async (params, context) => pollEveryInterval(params, context),
     },
   ],

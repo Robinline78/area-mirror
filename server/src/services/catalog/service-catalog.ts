@@ -42,6 +42,14 @@ export class ServiceCatalog {
         ) {
           throw new ServiceCatalogError(`Invalid or duplicate service type: ${definition.type}`);
         }
+        const undeclared = (definition.recordedOutputs ?? []).find(
+          (key) => !definition.outputs.includes(key),
+        );
+        if (undeclared !== undefined) {
+          throw new ServiceCatalogError(
+            `${definition.type} records an undeclared output: ${undeclared}`,
+          );
+        }
         types.add(definition.type);
         pending.push({ service, kind, definition });
       }
@@ -56,6 +64,11 @@ export class ServiceCatalog {
 
   kindOf(type: string): ServiceNodeKind | undefined {
     return this.nodes.get(type)?.kind;
+  }
+
+  /** Outputs kept as-is in the run history; the others are reduced to their shape. */
+  recordedOutputsOf(type: string): readonly string[] {
+    return this.nodes.get(type)?.definition.recordedOutputs ?? [];
   }
 
   parametersOf(type: string): readonly ServiceParameter[] | undefined {

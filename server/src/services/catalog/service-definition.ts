@@ -14,6 +14,11 @@ export interface ServiceNodeDefinition {
   description?: string;
   parameters: readonly ServiceParameter[];
   outputs: readonly string[];
+  /**
+   * Outputs safe to keep as-is in the run history (ids, dates, statuses).
+   * Every other output is reduced to its shape, e.g. "string(42)". Default: none.
+   */
+  recordedOutputs?: readonly string[];
 }
 
 /** Given by the hook to every poll of an action. */
