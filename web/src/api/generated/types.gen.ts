@@ -65,6 +65,15 @@ export type LoginResponseDto = {
     user: LoginUserDto;
 };
 
+export type SessionUserDto = {
+    id: string;
+    email: string;
+};
+
+export type SessionResponseDto = {
+    user: SessionUserDto;
+};
+
 export type RegisterDtoWritable = {
     email: string;
     password: string;
@@ -190,3 +199,53 @@ export type AuthControllerLoginResponses = {
 };
 
 export type AuthControllerLoginResponse = AuthControllerLoginResponses[keyof AuthControllerLoginResponses];
+
+export type AuthControllerMeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/me';
+};
+
+export type AuthControllerMeErrors = {
+    /**
+     * Session absente, invalide ou expirée
+     */
+    401: ApiErrorResponseDto;
+};
+
+export type AuthControllerMeError = AuthControllerMeErrors[keyof AuthControllerMeErrors];
+
+export type AuthControllerMeResponses = {
+    /**
+     * Session valide
+     */
+    200: SessionResponseDto;
+};
+
+export type AuthControllerMeResponse = AuthControllerMeResponses[keyof AuthControllerMeResponses];
+
+export type AuthControllerLogoutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/logout';
+};
+
+export type AuthControllerLogoutErrors = {
+    /**
+     * Session absente, invalide ou expirée
+     */
+    401: ApiErrorResponseDto;
+};
+
+export type AuthControllerLogoutError = AuthControllerLogoutErrors[keyof AuthControllerLogoutErrors];
+
+export type AuthControllerLogoutResponses = {
+    /**
+     * Session fermée
+     */
+    204: void;
+};
+
+export type AuthControllerLogoutResponse = AuthControllerLogoutResponses[keyof AuthControllerLogoutResponses];
