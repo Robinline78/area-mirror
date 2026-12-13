@@ -1,8 +1,15 @@
 import { Link, Outlet } from 'react-router';
+import { authControllerLogout } from '../api/client';
 import { useSession } from '../auth/session';
 
 export function Layout() {
   const { session, signOut } = useSession();
+
+  // server revoque session and forget the token (even if not answering)
+  async function logout() {
+    await authControllerLogout().catch(() => undefined);
+    signOut();
+  }
 
   return (
     <>
@@ -11,7 +18,7 @@ export function Layout() {
         {session ? (
           <>
             {session.email}{' '}
-            <button type="button" onClick={signOut}>
+            <button type="button" onClick={logout}>
               Se déconnecter
             </button>
           </>
