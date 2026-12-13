@@ -16,6 +16,17 @@ export function resolvePath(context: RunContext, path: string): unknown {
   return current;
 }
 
+export function extractPaths(value: unknown): string[] {
+  if (typeof value === 'string') {
+    return [...value.matchAll(TEMPLATE)].map((match) => match[1]);
+  }
+  if (Array.isArray(value)) return value.flatMap(extractPaths);
+  if (typeof value === 'object' && value !== null) {
+    return Object.values(value).flatMap(extractPaths);
+  }
+  return [];
+}
+
 function toText(value: unknown): string {
   if (value === undefined || value === null) return '';
   if (typeof value === 'string') return value;

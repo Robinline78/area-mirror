@@ -1,4 +1,9 @@
-import { resolvePath, substitute, type RunContext } from './keypath.js';
+import {
+  extractPaths,
+  resolvePath,
+  substitute,
+  type RunContext,
+} from './keypath.js';
 
 const context: RunContext = {
   trigger: {
@@ -157,5 +162,27 @@ describe('substitute: params objects', () => {
     substitute(params, context);
 
     expect(params).toEqual(copy);
+  });
+});
+
+describe('extractPaths', () => {
+  it('finds every path in nested params', () => {
+    const params = {
+      title: '{{ trigger.subject }} de {{trigger.sender.name}}',
+      body: { amount: '{{ trigger.amount }}' },
+      tags: ['{{ node_2.url }}', 'auto'],
+      retries: 3,
+    };
+
+    expect(extractPaths(params)).toEqual([
+      'trigger.subject',
+      'trigger.sender.name',
+      'trigger.amount',
+      'node_2.url',
+    ]);
+  });
+
+  it('returns nothing when there is no path', () => {
+    expect(extractPaths({ text: 'Bonjour', count: 1, flag: null })).toEqual([]);
   });
 });
