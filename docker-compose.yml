@@ -39,5 +39,14 @@ services:
     depends_on:
       - server
 
+  # Construit l'APK Android puis s'arrête : le fichier arrive dans apk/area.apk.
+  # Le premier build est long, les suivants réutilisent le cache.
+  mobile:
+    build: ./mobile
+    volumes:
+      - ./apk:/apk
+      - gradle-cache:/root/.gradle
+
 volumes:
   db-data:
+  gradle-cache:

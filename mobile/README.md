@@ -80,9 +80,17 @@ au démarrage : il le sera au premier appel qui renverra 401.
 
 ## Construire l'APK
 
-Le projet Android (`android/`) n'est pas versionné : Expo le génère à partir de `app.json`.
-Il faut le JDK 17 et le SDK Android, ou l'image Docker de la PoC
-(`poc/mobile/react/Dockerfile`) qui les contient.
+Avec Docker, depuis la racine du dépôt (rien d'autre à installer) :
+
+```sh
+docker compose up --build mobile   # APK : apk/area.apk
+```
+
+Le `Dockerfile` contient Node, le JDK 17 et le SDK Android ; `build-apk.sh` génère le projet
+Android à partir de `app.json` (`expo prebuild`) puis lance Gradle. Le projet `android/` n'est pas
+versionné.
+
+Sans Docker, il faut le JDK 17 et le SDK Android sur sa machine :
 
 ```sh
 npx expo prebuild --platform android
