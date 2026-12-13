@@ -55,10 +55,12 @@ Voir la section 2 de ce document.
 ### Robin Wipff
 
 **Question technique :**\
-À définir.
+Comment l'application mobile peut-elle parler de façon sûre au serveur
+quand celui-ci tourne sur un PC du réseau local, en HTTP, sans nom de
+domaine ni certificat ?
 
 **Réponse préparée :**\
-À compléter.
+Voir la section 3 de ce document.
 
 ------------------------------------------------------------------------
 
@@ -355,3 +357,82 @@ Le POC NestJS a vérifié la validation des champs et le rejet des
 propriétés inconnues avec la configuration retenue. Ce test démontre le
 fonctionnement de la validation dans le POC ; il ne constitue pas, à lui
 seul, une démonstration de la sécurité globale de l'application.
+
+------------------------------------------------------------------------
+
+## 3. Défense technique --- Robin Wipff
+
+### Question
+
+**Comment l'application mobile peut-elle parler de façon sûre au serveur
+quand celui-ci tourne sur un PC du réseau local, en HTTP, sans nom de
+domaine ni certificat ?**
+
+### 3.1. Le problème
+
+- Le sujet demande que l'utilisateur puisse choisir l'adresse du serveur
+  dans l'app mobile.
+- Notre serveur tourne avec Docker Compose sur un PC. Il répond en HTTP,
+  par exemple `http://192.168.1.10:3000`. Sans nom de domaine, pas de
+  certificat, donc pas de HTTPS.
+- Android bloque le HTTP dans l'APK finale (build « release »). Il ne
+  l'accepte que pendant le développement.
+
+Résultat : l'APK construite par notre stack ne pouvait pas joindre notre
+propre serveur.
+
+### 3.2. Pourquoi c'est important
+
+En HTTP, rien n'est chiffré : le mot de passe passe en clair à la
+connexion, puis le token de session à chaque requête. Une personne sur le
+même Wi-Fi peut les lire et se faire passer pour l'utilisateur.
+
+Il faut donc trouver un équilibre : que la démo marche sans Internet,
+sans jamais envoyer ces données en clair sur Internet.
+
+### 3.3. Les solutions possibles
+
+| Solution | Avantage | Problème |
+|---|---|---|
+| Garder HTTPS obligatoire | Le plus sûr | Il faut un domaine et un vrai certificat : serveur en ligne ou tunnel. La démo dépend d'Internet. |
+| Accepter HTTP partout | Le plus simple | Le token peut passer en clair sur Internet. |
+| Accepter HTTP seulement vers le réseau local | La démo marche, Internet reste en HTTPS | Sur le réseau local, les données restent en clair. |
+| Certificat fait maison, que l'app reconnaît | HTTPS même en local | L'adresse du PC change selon le réseau, et chaque installation aurait son propre certificat. À étudier. |
+
+### 3.4. Le choix fait
+
+HTTP est accepté seulement vers une adresse du réseau local : `localhost`,
+`10.x.x.x`, `172.16.x.x` à `172.31.x.x` et `192.168.x.x`. Toute autre
+adresse doit être en `https://`. La décision est écrite dans
+[ADR-0004](ADR/ADR-0004-http-reseau-local.md).
+
+En pratique :
+
+- `mobile/app.json` autorise le HTTP dans Android ;
+- Android ne sait pas faire le tri par adresse IP, c'est donc notre code
+  qui le fait quand l'utilisateur tape l'adresse :
+  `mobile/src/api/address.ts`, testé dans `address.test.ts`.
+
+Ce qu'on accepte : sur le réseau local, le mot de passe et le token
+passent en clair. Pour la démo, on utilise un réseau qu'on contrôle (le
+partage de connexion d'un téléphone), pas le Wi-Fi de l'école.
+
+Ce choix change celui de l'étude mobile, qui imposait HTTPS dans l'APK
+finale. C'est en préparant le MVP qu'on a vu que cette règle empêchait
+l'APK de joindre notre serveur.
+
+### 3.5. Ce que je vais encore creuser
+
+1. **Le certificat fait maison** : essayer de créer un certificat pour la
+   stack, le faire reconnaître par l'app, et noter ce que ça coûte.
+2. **Les redirections** : le filtre ne vérifie que l'adresse tapée. Si le
+   serveur renvoie vers une autre adresse en HTTP, l'app la suit sans
+   vérifier. Il faut bloquer les redirections et ajouter un test.
+3. **Le lien avec SEC-AUTH** (Alexis) : cette limite doit apparaître dans
+   les preuves de la feature.
+
+### 3.6. Ce que je pourrai montrer en direct
+
+- l'APK se connecte au serveur lancé avec Docker Compose ;
+- une adresse publique en `http://` est refusée par l'app ;
+- les tests du filtre passent (`npm test` dans `mobile/`).
