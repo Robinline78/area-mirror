@@ -1,4 +1,4 @@
-import { NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ServiceCatalog } from '../services/catalog/service-catalog.js';
 import { echoService } from '../services/examples/echo.service.js';
@@ -40,7 +40,17 @@ describe('WorkflowsService', () => {
       ],
     };
 
-    await expect(service.create('user-1', invalid)).rejects.toThrow(/Workflow is invalid.*Unknown node type.*Missing parameter/);
+    const error = service.create('user-1', invalid);
+    await expect(error).rejects.toBeInstanceOf(BadRequestException);
+    await expect(error).rejects.toMatchObject({
+      response: {
+        message: 'Workflow is invalid',
+        errors: expect.arrayContaining([
+          expect.objectContaining({ rule: 'unknown_type', nodeKey: 'trigger' }),
+          expect.objectContaining({ rule: 'missing_param', nodeKey: 'reaction' }),
+        ]),
+      },
+    });
     expect(create).not.toHaveBeenCalled();
   });
 
@@ -68,7 +78,7 @@ describe('WorkflowsService', () => {
   it('validates replacement data before update and supports deletion', async () => {
     findFirst.mockResolvedValue({ id: 'workflow-1' });
     await expect(service.update('user-1', 'workflow-1', { ...validWorkflow, nodes: [] }))
-      .rejects.toBeInstanceOf(UnprocessableEntityException);
+      .rejects.toBeInstanceOf(BadRequestException);
     expect(update).not.toHaveBeenCalled();
 
     update.mockResolvedValueOnce({ id: 'workflow-1' });
