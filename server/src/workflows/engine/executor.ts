@@ -6,6 +6,7 @@ import {
   type Branch,
 } from './condition.js';
 import { substitute } from './keypath.js';
+import { DEFAULT_TIMEOUT_MS, errorMessage, withTimeout } from './timeout.js';
 import type { WorkflowNodeInput } from './saveValidation.js';
 
 export type RunReaction = (
@@ -44,8 +45,7 @@ export interface RunResult {
   branch?: 'THEN' | 'ELSE';
 }
 
-export const DEFAULT_TIMEOUT_MS = 30_000;
-const MAX_ERROR_LENGTH = 500;
+export { DEFAULT_TIMEOUT_MS };
 
 export async function executeWorkflow(
   nodes: readonly WorkflowNodeInput[],
@@ -121,28 +121,4 @@ function toConditionParams(input: unknown) {
     throw new Error(`Invalid condition operator: ${String(params.operator)}`);
   }
   return { left: params.left, operator: params.operator, right: params.right };
-}
-
-async function withTimeout<T>(
-  task: (signal: AbortSignal) => Promise<T>,
-  timeoutMs: number,
-): Promise<T> {
-  const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      controller.abort();
-      reject(new Error(`Timed out after ${timeoutMs} ms`));
-    }, timeoutMs);
-  });
-  try {
-    return await Promise.race([task(controller.signal), timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-function errorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : 'Unknown error';
-  return message.slice(0, MAX_ERROR_LENGTH);
 }

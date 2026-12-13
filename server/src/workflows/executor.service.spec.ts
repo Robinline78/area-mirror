@@ -4,6 +4,7 @@ import { ServiceCatalog } from '../services/catalog/service-catalog.js';
 import type { ReactionContext } from '../services/catalog/service-definition.js';
 import { echoService } from '../services/examples/echo.service.js';
 import { ExecutorService } from './executor.service.js';
+import { ServiceAccess } from './service-access.service.js';
 
 const mailRun = vi.fn(
   async (_params: Record<string, unknown>, _context: ReactionContext) => ({
@@ -116,9 +117,11 @@ function setup(
       ),
     },
   };
+  const db = prisma as unknown as PrismaService;
   const service = new ExecutorService(
-    prisma as unknown as PrismaService,
+    db,
     catalog,
+    new ServiceAccess(db, catalog),
   );
   return { service, prisma, run, steps };
 }
