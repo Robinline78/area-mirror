@@ -36,7 +36,7 @@ export function parseServerAddress(input: string): ParsedServerAddress {
   return { ok: true, address: url.origin + url.pathname.replace(/\/+$/, '') };
 }
 
-// HTTP n'est accepté que vers le réseau local (docs/ADR/ADR-0003-http-reseau-local.md) :
+// HTTP n'est accepté que vers le réseau local (docs/ADR/ADR-0004-http-reseau-local.md) :
 // localhost, ::1, 127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12 et 192.168.0.0/16.
 function isLocalHost(hostname: string): boolean {
   if (hostname === 'localhost' || hostname === '[::1]') return true;

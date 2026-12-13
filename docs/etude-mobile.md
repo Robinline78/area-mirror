@@ -93,7 +93,7 @@ Mesures prévues pour l'app React Native retenue.
 | APK décompilée | Aucun secret dans l'app (pas de client secret, pas de clé d'API) ; attention, toute variable `EXPO_PUBLIC_*` est copiée en clair dans l'APK | Revue de code |
 | Permissions inutiles | Expo ajoute par défaut 6 permissions (affichage par-dessus les autres apps, stockage externe, vibration, biométrie) : retirées par `blockedPermissions` dans `app.json`, l'APK ne demande plus que `INTERNET` | **[POC-4]** |
 
-> **Révisé le 2026-12-12** par l'[ADR-0003](ADR/ADR-0003-http-reseau-local.md) : HTTP est aussi
+> **Révisé le 2026-12-12** par l'[ADR-0004](ADR/ADR-0004-http-reseau-local.md) : HTTP est aussi
 > autorisé dans l'APK de release, mais seulement vers une adresse du réseau local.
 
 ---

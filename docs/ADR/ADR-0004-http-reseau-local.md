@@ -1,4 +1,4 @@
-# ADR-0003 : HTTP autorisé vers le réseau local dans l'app mobile
+# ADR-0004 : HTTP autorisé vers le réseau local dans l'app mobile
 
 - Statut : Accepté
 - Date : 2026-12-12

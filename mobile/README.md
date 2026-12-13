@@ -50,7 +50,7 @@ Depuis l'accueil : « Régler l'adresse du serveur ». « Tester la connexion »
 
 `http://` n'est accepté que vers une adresse du réseau local (`192.168.x.x`, `10.x.x.x`, `172.16`
 à `172.31.x.x`, `localhost`) ; toute autre adresse doit être en `https://`. Pourquoi, et ce que ça
-coûte : [ADR-0003](../docs/ADR/ADR-0003-http-reseau-local.md).
+coûte : [ADR-0004](../docs/ADR/ADR-0004-http-reseau-local.md).
 
 Si le téléphone ne joint pas le PC alors que l'adresse est bonne, le Wi-Fi isole peut-être les
 appareils entre eux (fréquent sur les Wi-Fi d'école) : connecter le PC au partage de connexion du
