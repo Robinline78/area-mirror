@@ -1,21 +1,18 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ServiceCatalog } from '../services/catalog/service-catalog.js';
 import {
   executeWorkflow,
-  type RunReaction,
   type RunResult,
   type StepRecorder,
 } from './engine/executor.js';
-
-/** Lance une réaction du catalogue ; fourni par l'interface des services (#102). */
-export const REACTION_RUNNER = Symbol('REACTION_RUNNER');
 
 @Injectable()
 export class ExecutorService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(REACTION_RUNNER) private readonly runReaction: RunReaction,
+    private readonly catalog: ServiceCatalog,
   ) {}
 
   /** Exécute un workflow activé et enregistre l'historique ; renvoie l'id du run, ou null. */
@@ -38,7 +35,7 @@ export class ExecutorService {
     try {
       result = await executeWorkflow(workflow.nodes, payload, {
         runReaction: (type, params, signal) =>
-          this.runEnabledReaction(type, params, signal),
+          this.runReaction(workflow.userId, type, params, signal),
         recorder: this.recorderFor(run.id),
       });
     } catch {
@@ -59,19 +56,49 @@ export class ExecutorService {
     return run.id;
   }
 
-  private async runEnabledReaction(
+  /** Vérifie que le service est activé et, s'il passe par OAuth, que le compte est connecté. */
+  private async runReaction(
+    userId: string,
     type: string,
     params: unknown,
     signal: AbortSignal,
   ): Promise<Record<string, unknown>> {
-    const serviceId = type.split('.')[0];
-    const service = await this.prisma.service.findUnique({
-      where: { id: serviceId },
+    const service = this.catalog.serviceOf(type);
+    if (!service) throw new Error(`Unknown node type: ${type}`);
+
+    const row = await this.prisma.service.findUnique({
+      where: { id: service.id },
     });
-    if (service?.disabledAt) {
-      throw new Error(`Service ${serviceId} is disabled`);
+    if (row?.disabledAt) {
+      throw new Error(`Service ${service.id} is disabled`);
     }
-    return this.runReaction(type, params, signal);
+
+    const accessToken =
+      service.auth === 'oauth2'
+        ? await this.accessTokenOf(userId, service.id)
+        : undefined;
+    return this.catalog.runReaction(type, params, { signal, accessToken });
+  }
+
+  // Le rafraîchissement d'un token expiré relève du flux OAuth (#39).
+  private async accessTokenOf(
+    userId: string,
+    serviceId: string,
+  ): Promise<string> {
+    const subscription = await this.prisma.serviceSubscription.findUnique({
+      where: { userId_serviceId: { userId, serviceId } },
+      include: { token: true },
+    });
+    const token = subscription?.token;
+    if (
+      subscription?.status !== 'ACTIVE' ||
+      !token ||
+      token.revokedAt ||
+      (token.expiresAt && token.expiresAt <= new Date())
+    ) {
+      throw new Error(`Reconnect your ${serviceId} account`);
+    }
+    return token.accessToken;
   }
 
   private recorderFor(runId: string): StepRecorder {

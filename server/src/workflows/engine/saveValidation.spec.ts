@@ -1,16 +1,41 @@
 import {
   validateWorkflow,
-  type OutputsOf,
+  type CatalogKind,
+  type NodeCatalog,
+  type ParameterSpec,
   type ValidationRule,
   type WorkflowNodeInput,
 } from './saveValidation.js';
 
-const catalogue = new Map<string, readonly string[]>([
+const outputs = new Map<string, readonly string[]>([
   ['gmail.new_mail', ['subject', 'sender', 'amount']],
   ['discord.send', ['messageId']],
   ['github.create_issue', ['url']],
+  ['slack.post', ['ts']],
 ]);
-const outputsOf: OutputsOf = (type) => catalogue.get(type);
+const kinds = new Map<string, CatalogKind>([
+  ['gmail.new_mail', 'trigger'],
+  ['discord.send', 'reaction'],
+  ['github.create_issue', 'reaction'],
+  ['slack.post', 'reaction'],
+]);
+// Seul slack.post a des paramètres stricts : les autres types laissent les tests
+// de structure et de références se concentrer sur leur règle.
+const parameters = new Map<string, readonly ParameterSpec[]>([
+  [
+    'slack.post',
+    [
+      { name: 'channel', type: 'string', required: true },
+      { name: 'count', type: 'number' },
+      { name: 'options', type: 'object' },
+    ],
+  ],
+]);
+const catalog: NodeCatalog = {
+  outputsOf: (type) => outputs.get(type),
+  kindOf: (type) => kinds.get(type),
+  parametersOf: (type) => parameters.get(type),
+};
 
 function node(
   key: string,
@@ -61,12 +86,12 @@ function edit(
 }
 
 function rules(nodes: readonly WorkflowNodeInput[]): ValidationRule[] {
-  return validateWorkflow(nodes, outputsOf).map((error) => error.rule);
+  return validateWorkflow(nodes, catalog).map((error) => error.rule);
 }
 
 describe('valid workflows', () => {
   it('accepts a full workflow with a condition', () => {
-    expect(validateWorkflow(valid, outputsOf)).toEqual([]);
+    expect(validateWorkflow(valid, catalog)).toEqual([]);
   });
 
   it('accepts a workflow without condition', () => {
@@ -87,14 +112,16 @@ describe('valid workflows', () => {
 
   it('does not mutate the input', () => {
     const copy = structuredClone(valid);
-    validateWorkflow(valid, outputsOf);
+    validateWorkflow(valid, catalog);
     expect(valid).toEqual(copy);
   });
 });
 
 describe('structure', () => {
   it('single_trigger: no trigger', () => {
+    // gmail.new_mail est un trigger du catalogue : le placer en réaction est aussi refusé.
     expect(rules(edit('trigger', { kind: 'REACTION' }))).toEqual([
+      'wrong_kind',
       'single_trigger',
     ]);
   });
@@ -111,7 +138,7 @@ describe('structure', () => {
         node('node_2', 'REACTION', 'MAIN', 0),
         node('trigger', 'TRIGGER', 'MAIN', 1),
       ],
-      outputsOf,
+      catalog,
     );
     expect(errors).toEqual([
       expect.objectContaining({ rule: 'trigger_first', nodeKey: 'trigger' }),
@@ -138,7 +165,7 @@ describe('structure', () => {
   it('condition_last: a node after the condition in MAIN (branches would merge)', () => {
     const errors = validateWorkflow(
       [...valid, node('node_7', 'REACTION', 'MAIN', 3)],
-      outputsOf,
+      catalog,
     );
     expect(errors).toEqual([
       expect.objectContaining({ rule: 'condition_last', nodeKey: 'node_3' }),
@@ -188,23 +215,110 @@ describe('structure', () => {
 
 describe('unsafe catalogue', () => {
   // Catalogue écrit comme un objet JS normal : catalogue['toString'] rend une fonction héritée.
-  const plainCatalogue: Record<string, readonly string[]> =
-    Object.fromEntries(catalogue);
-  const unsafeOutputsOf = (type: string) => plainCatalogue[type];
+  const plainOutputs: Record<string, readonly string[]> =
+    Object.fromEntries(outputs);
+  const plainKinds: Record<string, CatalogKind> = Object.fromEntries(kinds);
+  const plainParameters: Record<string, readonly ParameterSpec[]> =
+    Object.fromEntries(parameters);
+  const unsafeCatalog: NodeCatalog = {
+    outputsOf: (type) => plainOutputs[type],
+    kindOf: (type) => plainKinds[type],
+    parametersOf: (type) => plainParameters[type],
+  };
 
   it.each(['toString', 'constructor', '__proto__'])(
     'unknown_type: %s',
     (type) => {
-      const errors = validateWorkflow(
-        edit('node_6', { type }),
-        unsafeOutputsOf,
-      );
+      const errors = validateWorkflow(edit('node_6', { type }), unsafeCatalog);
       expect(errors.map((error) => error.rule)).toEqual(['unknown_type']);
     },
   );
 
+  it('ignores an inherited kind or parameter list', () => {
+    const tricky: NodeCatalog = {
+      outputsOf: (type) => outputs.get(type),
+      kindOf: () => plainKinds['toString'],
+      parametersOf: () => plainParameters['toString'],
+    };
+    // Un "kind" hérité n'est ni trigger ni reaction : les 5 nœuds non-condition sont refusés.
+    expect(validateWorkflow(valid, tricky).map((error) => error.rule)).toEqual(
+      Array(5).fill('wrong_kind'),
+    );
+  });
+
   it('still accepts the valid workflow', () => {
-    expect(validateWorkflow(valid, unsafeOutputsOf)).toEqual([]);
+    expect(validateWorkflow(valid, unsafeCatalog)).toEqual([]);
+  });
+});
+
+describe('wrong_kind', () => {
+  it('rejects a reaction type used as the trigger', () => {
+    const errors = validateWorkflow(
+      [
+        node('trigger', 'TRIGGER', 'MAIN', 0, {}, 'discord.send'),
+        node('node_2', 'REACTION', 'MAIN', 1),
+      ],
+      catalog,
+    );
+    expect(errors).toEqual([
+      expect.objectContaining({ rule: 'wrong_kind', nodeKey: 'trigger' }),
+    ]);
+  });
+
+  it('rejects a trigger type used as a reaction', () => {
+    expect(rules(edit('node_6', { type: 'gmail.new_mail' }))).toEqual([
+      'wrong_kind',
+    ]);
+  });
+});
+
+describe('parameters', () => {
+  const post = (params: unknown) =>
+    edit('node_6', { type: 'slack.post', params });
+
+  it('accepts valid parameters', () => {
+    expect(
+      rules(post({ channel: 'general', count: 2, options: { pin: true } })),
+    ).toEqual([]);
+  });
+
+  it('missing_param: required parameter absent', () => {
+    expect(rules(post({ count: 2 }))).toEqual(['missing_param']);
+  });
+
+  it('unknown_param: parameter not declared', () => {
+    expect(rules(post({ channel: 'general', admin: true }))).toEqual([
+      'unknown_param',
+    ]);
+  });
+
+  it('unknown_param: a __proto__ key from JSON is not a parameter', () => {
+    expect(
+      rules(post(JSON.parse('{"channel": "general", "__proto__": {"x": 1}}'))),
+    ).toEqual(['unknown_param']);
+  });
+
+  it.each([
+    [{ channel: 42 }, 'string'],
+    [{ channel: 'general', count: '3' }, 'number'],
+    [{ channel: 'general', options: ['a'] }, 'object'],
+  ])('invalid_param: %j must be %s', (params, _type) => {
+    expect(rules(post(params))).toEqual(['invalid_param']);
+  });
+
+  it('invalid_param: params that are not an object', () => {
+    expect(rules(post('channel=general'))).toEqual(['invalid_param']);
+  });
+
+  it('accepts a {{ path }} for any type: checked after substitution, at run time', () => {
+    expect(
+      rules(
+        post({
+          channel: '{{ trigger.sender }}',
+          count: '{{ trigger.amount }}',
+        }),
+      ),
+    ).toEqual([]);
   });
 });
 
@@ -265,7 +379,7 @@ describe('references', () => {
   it('reports the node holding the bad reference', () => {
     const errors = validateWorkflow(
       edit('node_6', { params: { message: '{{ node_9.x }}' } }),
-      outputsOf,
+      catalog,
     );
     expect(errors).toEqual([
       expect.objectContaining({ rule: 'unknown_reference', nodeKey: 'node_6' }),

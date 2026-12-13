@@ -5,6 +5,7 @@ export const echoService: ServiceDefinition = {
   id: 'echo',
   name: 'Echo',
   description: 'Example service that echoes a submitted message.',
+  auth: 'none',
   actions: [
     {
       type: 'echo.message_received',

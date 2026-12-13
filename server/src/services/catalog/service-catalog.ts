@@ -1,5 +1,7 @@
 import {
+  ReactionContext,
   RegisteredNode,
+  ServiceAuth,
   ServiceDefinition,
   ServiceNodeKind,
   ServiceParameter,
@@ -54,6 +56,15 @@ export class ServiceCatalog {
     return this.nodes.get(type)?.kind;
   }
 
+  parametersOf(type: string): readonly ServiceParameter[] | undefined {
+    return this.nodes.get(type)?.definition.parameters;
+  }
+
+  serviceOf(type: string): { id: string; auth: ServiceAuth } | undefined {
+    const service = this.nodes.get(type)?.service;
+    return service && { id: service.id, auth: service.auth };
+  }
+
   validateParams(type: string, params: unknown): void {
     const node = this.nodes.get(type);
     if (!node) throw new ServiceCatalogError(`Unknown service type: ${type}`);
@@ -67,7 +78,11 @@ export class ServiceCatalog {
     for (const parameter of definitions) validateParameter(type, params, parameter);
   }
 
-  async runReaction(type: string, params: unknown): Promise<Record<string, unknown>> {
+  async runReaction(
+    type: string,
+    params: unknown,
+    context: ReactionContext,
+  ): Promise<Record<string, unknown>> {
     const node = this.nodes.get(type);
     if (!node) throw new ServiceCatalogError(`Unknown service type: ${type}`);
     if (node.kind !== 'reaction') {
@@ -76,6 +91,7 @@ export class ServiceCatalog {
     this.validateParams(type, params);
     const result = await (node.definition as ServiceDefinition['reactions'][number]).run(
       params as Record<string, unknown>,
+      context,
     );
     if (!isRecord(result)) throw new ServiceCatalogError(`${type} returned a non-object result`);
     const published = new Set(node.definition.outputs);
@@ -92,6 +108,7 @@ export class ServiceCatalog {
       id: service.id,
       name: service.name,
       description: service.description,
+      auth: service.auth,
       actions: service.actions,
       reactions: service.reactions.map(({ type, name, description, parameters, outputs }) => ({
         type,

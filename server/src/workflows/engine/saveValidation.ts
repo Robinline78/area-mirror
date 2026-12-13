@@ -12,7 +12,20 @@ export interface WorkflowNodeInput {
   params: unknown;
 }
 
-export type OutputsOf = (type: string) => readonly string[] | undefined;
+export type CatalogKind = 'trigger' | 'reaction';
+
+export interface ParameterSpec {
+  name: string;
+  type: 'string' | 'number' | 'boolean' | 'object';
+  required?: boolean;
+}
+
+/** Ce que la validation lit dans le catalogue des services ; undefined si le type n'existe pas. */
+export interface NodeCatalog {
+  outputsOf(type: string): readonly string[] | undefined;
+  kindOf(type: string): CatalogKind | undefined;
+  parametersOf(type: string): readonly ParameterSpec[] | undefined;
+}
 
 export type ValidationRule =
   | 'single_trigger'
@@ -26,6 +39,10 @@ export type ValidationRule =
   | 'positions'
   | 'duplicate_key'
   | 'unknown_type'
+  | 'wrong_kind'
+  | 'missing_param'
+  | 'unknown_param'
+  | 'invalid_param'
   | 'invalid_reference'
   | 'unknown_reference'
   | 'reference_not_before'
@@ -41,27 +58,40 @@ const BRANCHES: readonly Branch[] = ['MAIN', 'THEN', 'ELSE'];
 
 export function validateWorkflow(
   nodes: readonly WorkflowNodeInput[],
-  outputsOf: OutputsOf,
+  catalog: NodeCatalog,
 ): ValidationError[] {
-  const safeOutputsOf = onlyLists(outputsOf);
+  const safe = safeCatalog(catalog);
   return [
-    ...checkKeysAndTypes(nodes, safeOutputsOf),
+    ...checkKeysAndTypes(nodes, safe),
     ...checkPositions(nodes),
     ...checkStructure(nodes),
-    ...checkReferences(nodes, safeOutputsOf),
+    ...checkParams(nodes, safe),
+    ...checkReferences(nodes, safe),
   ];
 }
 
-function onlyLists(outputsOf: OutputsOf): OutputsOf {
-  return (type) => {
-    const outputs = outputsOf(type);
-    return Array.isArray(outputs) ? outputs : undefined;
+// Un catalogue lu comme objet JS rendrait une fonction héritée pour "toString" :
+// seules une liste ou une valeur attendue comptent.
+function safeCatalog(catalog: NodeCatalog): NodeCatalog {
+  return {
+    outputsOf: (type) => {
+      const outputs = catalog.outputsOf(type);
+      return Array.isArray(outputs) ? outputs : undefined;
+    },
+    kindOf: (type) => {
+      const kind = catalog.kindOf(type);
+      return kind === 'trigger' || kind === 'reaction' ? kind : undefined;
+    },
+    parametersOf: (type) => {
+      const parameters = catalog.parametersOf(type);
+      return Array.isArray(parameters) ? parameters : undefined;
+    },
   };
 }
 
 function checkKeysAndTypes(
   nodes: readonly WorkflowNodeInput[],
-  outputsOf: OutputsOf,
+  catalog: NodeCatalog,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const seen = new Set<string>();
@@ -76,15 +106,94 @@ function checkKeysAndTypes(
     }
     seen.add(node.key);
 
-    if (node.kind !== 'CONDITION' && outputsOf(node.type) === undefined) {
+    if (node.kind === 'CONDITION') continue;
+    if (catalog.outputsOf(node.type) === undefined) {
       errors.push({
         rule: 'unknown_type',
         nodeKey: node.key,
         message: `Unknown node type "${node.type}"`,
       });
+    } else if (catalog.kindOf(node.type) !== expectedKind(node)) {
+      errors.push({
+        rule: 'wrong_kind',
+        nodeKey: node.key,
+        message: `"${node.type}" cannot be used as a ${node.kind.toLowerCase()}`,
+      });
     }
   }
   return errors;
+}
+
+function expectedKind(node: WorkflowNodeInput): CatalogKind {
+  return node.kind === 'TRIGGER' ? 'trigger' : 'reaction';
+}
+
+/** Une valeur contenant un {{ chemin }} n'est vérifiée qu'à l'exécution, après substitution. */
+function checkParams(
+  nodes: readonly WorkflowNodeInput[],
+  catalog: NodeCatalog,
+): ValidationError[] {
+  const errors: ValidationError[] = [];
+
+  for (const node of nodes) {
+    if (node.kind === 'CONDITION') continue;
+    const specs = catalog.parametersOf(node.type);
+    if (!specs) continue;
+
+    if (!isRecord(node.params)) {
+      errors.push({
+        rule: 'invalid_param',
+        nodeKey: node.key,
+        message: 'Parameters must be an object',
+      });
+      continue;
+    }
+    const params = node.params;
+    const known = new Set(specs.map((spec) => spec.name));
+
+    for (const key of Object.keys(params)) {
+      if (!known.has(key)) {
+        errors.push({
+          rule: 'unknown_param',
+          nodeKey: node.key,
+          message: `Unknown parameter "${key}"`,
+        });
+      }
+    }
+
+    for (const spec of specs) {
+      const value = Object.hasOwn(params, spec.name)
+        ? params[spec.name]
+        : undefined;
+      if (value === undefined) {
+        if (spec.required) {
+          errors.push({
+            rule: 'missing_param',
+            nodeKey: node.key,
+            message: `Missing parameter "${spec.name}"`,
+          });
+        }
+      } else if (
+        extractPaths(value).length === 0 &&
+        !hasType(value, spec.type)
+      ) {
+        errors.push({
+          rule: 'invalid_param',
+          nodeKey: node.key,
+          message: `Parameter "${spec.name}" must be ${spec.type}`,
+        });
+      }
+    }
+  }
+  return errors;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasType(value: unknown, type: ParameterSpec['type']): boolean {
+  return type === 'object' ? isRecord(value) : typeof value === type;
 }
 
 function checkPositions(
@@ -196,11 +305,11 @@ function nodesBefore(
 
 function checkReferences(
   nodes: readonly WorkflowNodeInput[],
-  outputsOf: OutputsOf,
+  catalog: NodeCatalog,
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   const outputsOfNode = (node: WorkflowNodeInput): readonly string[] =>
-    node.kind === 'CONDITION' ? [] : (outputsOf(node.type) ?? []);
+    node.kind === 'CONDITION' ? [] : (catalog.outputsOf(node.type) ?? []);
 
   for (const node of nodes) {
     const visible = nodesBefore(node, nodes);
