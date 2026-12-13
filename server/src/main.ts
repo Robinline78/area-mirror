@@ -23,6 +23,9 @@ async function bootstrap() {
     jsonDocumentUrl: '/openapi.json',
   });
 
-  await app.listen(process.env.PORT ?? 3000);
+  const port = process.env.PORT ?? 3000;
+  await app.listen(port);
+  const apiUrl = `http://localhost:${port}`;
+  console.info(`\nAREA is ready:\n  Frontend: ${process.env.WEB_APP_URL ?? 'http://localhost:5173'}\n  Backend:  ${apiUrl}\n  Swagger:  ${apiUrl}/docs\n  OpenAPI:  ${apiUrl}/openapi.json\n`);
 }
 await bootstrap();
