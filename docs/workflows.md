@@ -1,0 +1,34 @@
+# API des workflows
+
+Les routes sont protégées par le jeton de session opaque reçu à la connexion,
+envoyé comme `Authorization: Bearer <sessionToken>`. Un utilisateur ne peut
+lire, modifier ou supprimer que ses propres workflows.
+
+## Routes
+
+| Méthode | Route | Résultat |
+|---|---|---|
+| `POST` | `/workflows` | Crée un workflow après validation ; répond `201`. |
+| `GET` | `/workflows` | Liste les workflows du compte courant. |
+| `GET` | `/workflows/:id` | Lit un workflow du compte courant ; répond `404` s'il est absent ou appartient à un autre compte. |
+| `PUT` | `/workflows/:id` | Remplace le workflow après validation complète. |
+| `DELETE` | `/workflows/:id` | Supprime le workflow ; répond `204`. |
+
+Le corps de création ou remplacement contient `name`, `enabled` (facultatif,
+faux par défaut) et `nodes`. Chaque nœud contient `key`, `kind`, `type`,
+`branch`, `position` et `params`. Les champs `type`, `parameters` et `outputs`
+des déclencheurs et réactions se consultent via [`GET /about.json`](http://localhost:3000/about.json).
+
+## Validation à l'enregistrement
+
+Le backend refuse le workflow avec `422` si sa structure ne respecte pas le
+moteur : exactement un déclencheur, en première position de `MAIN`, au moins
+une réaction après lui, au plus une condition en fin de `MAIN`, branches
+`THEN`/`ELSE` seulement après la condition, positions sans trous, clés uniques,
+types et paramètres déclarés au catalogue, références vers une sortie publiée
+par un nœud exécuté avant celui qui l'utilise.
+
+Les erreurs ont un message lisible, par exemple :
+`Workflow is invalid: [trigger] Unknown node type "provider.unknown"`.
+Le contrat complet des routes et réponses est servi dans Swagger sur `/docs` et
+OpenAPI sur `/openapi.json`.
