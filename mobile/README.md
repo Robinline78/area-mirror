@@ -7,6 +7,9 @@ Prérequis : Node.js 22.22 ou plus récent.
 ```sh
 npm install
 npm run typecheck   # vérifie les types
+npm run lint        # oxlint
+npm test            # tests Jest
+npm run build       # types + bundle Android : ce que lance la CI
 ```
 
 ## Voir l'application
