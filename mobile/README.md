@@ -42,7 +42,7 @@ alors `adb`).
 
 ## Régler l'adresse du serveur
 
-Depuis l'accueil : « Régler l'adresse du serveur ». « Tester la connexion » appelle `GET /health`,
+Depuis l'écran de connexion (ou l'accueil une fois connecté) : « Régler l'adresse du serveur ». « Tester la connexion » appelle `GET /health`,
 « Enregistrer » garde l'adresse sur le téléphone (AsyncStorage : ce n'est pas un secret).
 
 | L'app tourne… | Adresse à saisir |
@@ -59,8 +59,24 @@ Si le téléphone ne joint pas le PC alors que l'adresse est bonne, le Wi-Fi iso
 appareils entre eux (fréquent sur les Wi-Fi d'école) : connecter le PC au partage de connexion du
 téléphone.
 
-Dans le navigateur (`npm run web`), le test échoue tant que le serveur n'autorise pas les requêtes
-venant d'une autre origine (CORS).
+Dans le navigateur (`npm run web`), le test et la connexion échouent tant que le serveur
+n'autorise pas les requêtes venant d'une autre origine (CORS).
+
+## Se connecter
+
+Sans session, l'app ouvre l'écran de connexion. Le parcours :
+
+1. « Créer un compte » : email et mot de passe (12 caractères minimum), `POST /auth/register`.
+2. Confirmer l'adresse avec le lien reçu par email. En développement, sans email configuré, le
+   serveur renvoie ce lien et l'app l'affiche : l'ouvrir sur le PC (il mène au client web).
+3. « Se connecter » : `POST /auth/login` renvoie un token de session, rangé dans
+   `expo-secure-store` (chiffré par le Keystore Android). L'app reste connectée après un
+   redémarrage.
+4. « Se déconnecter » efface le token du téléphone.
+
+Limites actuelles : le serveur n'a pas encore de route de déconnexion (#37), donc la session reste
+valable côté serveur jusqu'à son expiration (7 jours). Un token expiré n'est pas encore détecté
+au démarrage : il le sera au premier appel qui renverra 401.
 
 ## Construire l'APK
 
@@ -97,6 +113,8 @@ Si une dépendance indirecte pose problème (exemple : `react-dom` doit avoir la
   `+not-found.tsx` = page introuvable).
 - `src/api/` : l'accès au serveur. `address.ts` (validation de l'adresse) et `health.ts`
   (appel à `/health`) n'importent pas React Native, ils se testent sans téléphone ;
-  `storage.ts` range l'adresse du serveur.
+  `auth.ts` (inscription et connexion) non plus ; `storage.ts` range l'adresse du serveur,
+  `session.ts` le token de session.
+- `src/styles.ts` : styles communs aux formulaires.
 - `app.json` : configuration de l'app. Les permissions Android ajoutées par défaut par Expo y sont
   retirées (`blockedPermissions`), voir la section 5 de l'étude mobile.
