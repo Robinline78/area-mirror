@@ -6,6 +6,7 @@ import {
   type Branch,
 } from './condition.js';
 import { substitute } from './keypath.js';
+import { recordedInput, recordedOutput } from './minimize.js';
 import { DEFAULT_TIMEOUT_MS, errorMessage, withTimeout } from './timeout.js';
 import type { WorkflowNodeInput } from './saveValidation.js';
 
@@ -37,7 +38,12 @@ export interface ExecutorDeps {
   runReaction: RunReaction;
   recorder: StepRecorder;
   timeoutMs?: number;
+  /** Sorties gardées telles quelles dans l'historique ; les autres sont réduites à leur forme. */
+  recordedOutputsOf?: (type: string) => readonly string[];
 }
+
+// Une condition ne publie que son résultat : rien de personnel.
+const CONDITION_OUTPUTS = ['result', 'branch'];
 
 export interface RunResult {
   status: 'SUCCEEDED' | 'FAILED';
@@ -73,7 +79,10 @@ export async function executeWorkflow(
       if (node.kind === 'CONDITION') {
         branch = (output as { branch: 'THEN' | 'ELSE' }).branch;
       }
-      await deps.recorder.finish(node.key, { status: 'SUCCEEDED', output });
+      await deps.recorder.finish(node.key, {
+        status: 'SUCCEEDED',
+        output: recordedOutput(output, keptOutputs(node)),
+      });
     }
     return undefined;
   };
@@ -84,11 +93,12 @@ export async function executeWorkflow(
       return payload;
     }
 
+    // Le contexte complet reste en mémoire ; l'historique ne reçoit que des formes.
     const input = substitute(node.params, context);
     await deps.recorder.start({
       nodeKey: node.key,
       nodeType: node.type,
-      input,
+      input: recordedInput(node.params, context),
     });
 
     if (node.kind === 'CONDITION') {
@@ -101,6 +111,11 @@ export async function executeWorkflow(
       deps.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     );
   };
+
+  const keptOutputs = (node: WorkflowNodeInput): readonly string[] =>
+    node.kind === 'CONDITION'
+      ? CONDITION_OUTPUTS
+      : (deps.recordedOutputsOf?.(node.type) ?? []);
 
   const mainError = await runBranch('MAIN');
   if (mainError) return { status: 'FAILED', error: mainError };
