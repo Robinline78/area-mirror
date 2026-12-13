@@ -7,12 +7,43 @@ export interface ServiceParameter {
   description?: string;
 }
 
-export interface ServiceAction {
+/** What actions and reactions both declare. */
+export interface ServiceNodeDefinition {
   type: string;
   name: string;
   description?: string;
   parameters: readonly ServiceParameter[];
   outputs: readonly string[];
+}
+
+/** Given by the hook to every poll of an action. */
+export interface ActionContext {
+  /** What the previous poll returned; undefined on the first poll. */
+  cursor?: string;
+  /** Current time, given by the hook so polls are testable. */
+  now: Date;
+  signal: AbortSignal;
+  /** The user's OAuth access token, only for services with auth 'oauth2'. */
+  accessToken?: string;
+}
+
+/** One occurrence detected by a poll. */
+export interface DetectedEvent {
+  /** Stable id of the occurrence: the same occurrence must always give the same id. */
+  id: string;
+  /** Values published to the next nodes; keys must be declared in `outputs`. */
+  payload: Record<string, unknown>;
+}
+
+export interface PollResult {
+  events: readonly DetectedEvent[];
+  /** Stored by the hook and given back on the next poll. */
+  cursor?: string;
+}
+
+/** An Action: an event the product detects by polling the service. */
+export interface ServiceAction extends ServiceNodeDefinition {
+  poll(params: Record<string, unknown>, context: ActionContext): Promise<PollResult>;
 }
 
 /** Given by the engine to every reaction run. */
@@ -23,7 +54,7 @@ export interface ReactionContext {
   accessToken?: string;
 }
 
-export interface ServiceReaction extends ServiceAction {
+export interface ServiceReaction extends ServiceNodeDefinition {
   run(params: Record<string, unknown>, context: ReactionContext): Promise<Record<string, unknown>>;
 }
 

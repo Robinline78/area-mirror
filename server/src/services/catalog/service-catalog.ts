@@ -1,4 +1,6 @@
 import {
+  ActionContext,
+  PollResult,
   ReactionContext,
   RegisteredNode,
   ServiceAuth,
@@ -103,13 +105,51 @@ export class ServiceCatalog {
     return result;
   }
 
+  async pollAction(
+    type: string,
+    params: unknown,
+    context: ActionContext,
+  ): Promise<PollResult> {
+    const node = this.nodes.get(type);
+    if (!node) throw new ServiceCatalogError(`Unknown service type: ${type}`);
+    if (node.kind !== 'trigger') {
+      throw new ServiceCatalogError(`${type} is a reaction and cannot be polled`);
+    }
+    this.validateParams(type, params);
+    const result = await (node.definition as ServiceDefinition['actions'][number]).poll(
+      params as Record<string, unknown>,
+      context,
+    );
+    if (!isRecord(result) || !Array.isArray(result.events)) {
+      throw new ServiceCatalogError(`${type} returned an invalid poll result`);
+    }
+    const published = new Set(node.definition.outputs);
+    for (const event of result.events) {
+      if (!isRecord(event) || typeof event.id !== 'string' || !event.id || !isRecord(event.payload)) {
+        throw new ServiceCatalogError(`${type} returned an invalid event`);
+      }
+      for (const key of Object.keys(event.payload)) {
+        if (!published.has(key)) {
+          throw new ServiceCatalogError(`${type} returned undeclared output: ${key}`);
+        }
+      }
+    }
+    return result;
+  }
+
   describe() {
     return [...this.services.values()].map((service) => ({
       id: service.id,
       name: service.name,
       description: service.description,
       auth: service.auth,
-      actions: service.actions,
+      actions: service.actions.map(({ type, name, description, parameters, outputs }) => ({
+        type,
+        name,
+        description,
+        parameters,
+        outputs,
+      })),
       reactions: service.reactions.map(({ type, name, description, parameters, outputs }) => ({
         type,
         name,

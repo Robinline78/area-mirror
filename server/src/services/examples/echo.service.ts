@@ -12,6 +12,10 @@ export const echoService: ServiceDefinition = {
       name: 'Message received',
       parameters: [],
       outputs: ['message'],
+      // Example only: nothing to detect.
+      async poll() {
+        return { events: [] };
+      },
     },
   ],
   reactions: [
