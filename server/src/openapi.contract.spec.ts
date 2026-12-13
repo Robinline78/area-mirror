@@ -1,0 +1,111 @@
+import { INestApplication, ServiceUnavailableException, UnauthorizedException, UnprocessableEntityException, BadRequestException } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import OpenAPIResponseValidator from 'openapi-response-validator';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { ApiExceptionFilter } from './common/filters/api-exception.filter.js';
+import { AuthService } from './auth/auth.service.js';
+import { HealthService } from './health/health.service.js';
+import { AuthController } from './auth/auth.controller.js';
+import { HealthController } from './health/health.controller.js';
+
+describe('OpenAPI response contract', () => {
+  let app: INestApplication;
+  let document: ReturnType<typeof SwaggerModule.createDocument>;
+  const auth = {
+    register: vi.fn(),
+    confirmEmail: vi.fn(),
+    login: vi.fn(),
+  };
+  const health = { check: vi.fn() };
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [AuthController, HealthController],
+      providers: [
+        { provide: AuthService, useValue: auth },
+        { provide: HealthService, useValue: health },
+      ],
+    })
+      .compile();
+    app = moduleRef.createNestApplication();
+    app.useGlobalFilters(new ApiExceptionFilter());
+    const config = new DocumentBuilder().setTitle('Contract test').setVersion('1').build();
+    document = SwaggerModule.createDocument(app, config);
+    await app.init();
+  });
+
+  afterAll(async () => app?.close());
+
+  function assertContract(path: string, method: 'get' | 'post', status: number, body: unknown) {
+    const operation = document.paths[path]?.[method];
+    expect(operation, `Missing OpenAPI operation ${method.toUpperCase()} ${path}`).toBeDefined();
+    const responses = operation!.responses as Record<string, { content?: Record<string, { schema: object }> }>;
+    const schemas: Record<string, { schema: object }> = {};
+    for (const [code, response] of Object.entries(responses)) {
+      const schema = response.content?.['application/json']?.schema;
+      if (schema) schemas[code] = { schema };
+    }
+    const components = structuredClone(document.components ?? {});
+    for (const schema of Object.values(components.schemas ?? {})) {
+      if (schema && typeof schema === 'object' && 'properties' in schema) {
+        schema.additionalProperties = false;
+      }
+    }
+    const validator = new OpenAPIResponseValidator({
+      responses: schemas as never,
+      components: components as never,
+    });
+    const validation = validator.validateResponse(String(status), body);
+    expect(validation, `${method.toUpperCase()} ${path} ${status} violates OpenAPI: ${JSON.stringify(validation)}`).toBeUndefined();
+  }
+
+  it('validates health success and database failure responses', async () => {
+    health.check.mockResolvedValueOnce({ status: 'ok', database: 'ok' });
+    const ok = await request(app.getHttpServer()).get('/health').expect(200);
+    assertContract('/health', 'get', ok.status, ok.body);
+
+    health.check.mockRejectedValueOnce(new ServiceUnavailableException('database unavailable'));
+    const failed = await request(app.getHttpServer()).get('/health').expect(503);
+    assertContract('/health', 'get', failed.status, failed.body);
+  });
+
+  it('validates registration success and documented validation error', async () => {
+    auth.register.mockResolvedValueOnce({ message: 'Confirmation sent' });
+    const ok = await request(app.getHttpServer()).post('/auth/register').send({ email: 'a@b.com', password: 'a-long-password' }).expect(202);
+    assertContract('/auth/register', 'post', ok.status, ok.body);
+
+    auth.register.mockRejectedValueOnce(new UnprocessableEntityException('Invalid registration'));
+    const failed = await request(app.getHttpServer()).post('/auth/register').send({}).expect(422);
+    assertContract('/auth/register', 'post', failed.status, failed.body);
+  });
+
+  it('validates email confirmation success, invalid token and malformed token responses', async () => {
+    auth.confirmEmail.mockResolvedValueOnce({ message: 'Account confirmed' });
+    const ok = await request(app.getHttpServer()).post('/auth/confirm-email').send({ token: 'valid-token' }).expect(200);
+    assertContract('/auth/confirm-email', 'post', ok.status, ok.body);
+
+    auth.confirmEmail.mockRejectedValueOnce(new BadRequestException('Invalid token'));
+    const invalid = await request(app.getHttpServer()).post('/auth/confirm-email').send({ token: 'bad-token' }).expect(400);
+    assertContract('/auth/confirm-email', 'post', invalid.status, invalid.body);
+
+    auth.confirmEmail.mockRejectedValueOnce(new UnprocessableEntityException('Malformed token'));
+    const malformed = await request(app.getHttpServer()).post('/auth/confirm-email').send({}).expect(422);
+    assertContract('/auth/confirm-email', 'post', malformed.status, malformed.body);
+  });
+
+  it('validates login success, unauthorized and malformed request responses', async () => {
+    auth.login.mockResolvedValueOnce({ sessionToken: 'opaque', tokenType: 'Bearer', expiresIn: 604800, user: { id: 'user-id', email: 'a@b.com' } });
+    const ok = await request(app.getHttpServer()).post('/auth/login').send({ email: 'a@b.com', password: 'password' }).expect(200);
+    assertContract('/auth/login', 'post', ok.status, ok.body);
+
+    auth.login.mockRejectedValueOnce(new UnauthorizedException('Invalid credentials'));
+    const unauthorized = await request(app.getHttpServer()).post('/auth/login').send({ email: 'a@b.com', password: 'wrong' }).expect(401);
+    assertContract('/auth/login', 'post', unauthorized.status, unauthorized.body);
+
+    auth.login.mockRejectedValueOnce(new UnprocessableEntityException('Invalid request'));
+    const malformed = await request(app.getHttpServer()).post('/auth/login').send({}).expect(422);
+    assertContract('/auth/login', 'post', malformed.status, malformed.body);
+  });
+});

@@ -1,0 +1,148 @@
+import {
+  chooseBranch,
+  evaluateCondition,
+  isOperator,
+  nodesOfBranch,
+  type Branch,
+} from './condition.js';
+import { substitute } from './keypath.js';
+import type { WorkflowNodeInput } from './saveValidation.js';
+
+export type RunReaction = (
+  type: string,
+  params: unknown,
+  signal: AbortSignal,
+) => Promise<Record<string, unknown>>;
+
+export interface StepStart {
+  nodeKey: string;
+  nodeType: string;
+  input?: unknown;
+}
+
+export interface StepEnd {
+  status: 'SUCCEEDED' | 'FAILED';
+  output?: unknown;
+  error?: string;
+}
+
+// Écrit l'historique : un step est créé avant le nœud, puis complété après. SYS-OBS
+export interface StepRecorder {
+  start(step: StepStart): Promise<void>;
+  finish(nodeKey: string, end: StepEnd): Promise<void>;
+}
+
+export interface ExecutorDeps {
+  runReaction: RunReaction;
+  recorder: StepRecorder;
+  timeoutMs?: number;
+}
+
+export interface RunResult {
+  status: 'SUCCEEDED' | 'FAILED';
+  error?: string;
+  branch?: 'THEN' | 'ELSE';
+}
+
+export const DEFAULT_TIMEOUT_MS = 30_000;
+const MAX_ERROR_LENGTH = 500;
+
+export async function executeWorkflow(
+  nodes: readonly WorkflowNodeInput[],
+  payload: Record<string, unknown>,
+  deps: ExecutorDeps,
+): Promise<RunResult> {
+  const context: Record<string, unknown> = {};
+  let branch: 'THEN' | 'ELSE' | undefined;
+
+  const runBranch = async (name: Branch): Promise<string | undefined> => {
+    for (const node of nodesOfBranch(nodes, name)) {
+      let output: unknown;
+      try {
+        output = await runNode(node);
+      } catch (error) {
+        const message = errorMessage(error);
+        await deps.recorder.finish(node.key, {
+          status: 'FAILED',
+          error: message,
+        });
+        return `${node.key}: ${message}`;
+      }
+
+      context[node.key] = output;
+      if (node.kind === 'CONDITION') {
+        branch = (output as { branch: 'THEN' | 'ELSE' }).branch;
+      }
+      await deps.recorder.finish(node.key, { status: 'SUCCEEDED', output });
+    }
+    return undefined;
+  };
+
+  const runNode = async (node: WorkflowNodeInput): Promise<unknown> => {
+    if (node.kind === 'TRIGGER') {
+      await deps.recorder.start({ nodeKey: node.key, nodeType: node.type });
+      return payload;
+    }
+
+    const input = substitute(node.params, context);
+    await deps.recorder.start({
+      nodeKey: node.key,
+      nodeType: node.type,
+      input,
+    });
+
+    if (node.kind === 'CONDITION') {
+      const result = evaluateCondition(toConditionParams(input));
+      return { result, branch: chooseBranch(result) };
+    }
+
+    return withTimeout(
+      (signal) => deps.runReaction(node.type, input, signal),
+      deps.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    );
+  };
+
+  const mainError = await runBranch('MAIN');
+  if (mainError) return { status: 'FAILED', error: mainError };
+  if (!branch) return { status: 'SUCCEEDED' };
+
+  const branchError = await runBranch(branch);
+  if (branchError) return { status: 'FAILED', error: branchError, branch };
+  return { status: 'SUCCEEDED', branch };
+}
+
+function toConditionParams(input: unknown) {
+  const params = (typeof input === 'object' && input !== null ? input : {}) as {
+    left?: unknown;
+    operator?: unknown;
+    right?: unknown;
+  };
+  if (!isOperator(params.operator)) {
+    throw new Error(`Invalid condition operator: ${String(params.operator)}`);
+  }
+  return { left: params.left, operator: params.operator, right: params.right };
+}
+
+async function withTimeout<T>(
+  task: (signal: AbortSignal) => Promise<T>,
+  timeoutMs: number,
+): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error(`Timed out after ${timeoutMs} ms`));
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([task(controller.signal), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function errorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : 'Unknown error';
+  return message.slice(0, MAX_ERROR_LENGTH);
+}

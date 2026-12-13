@@ -8,16 +8,43 @@ datasource db {
 }
 
 model User {
-  id            String                @id @default(uuid())
-  email         String                @unique
-  passwordHash  String? // null = account created via OIDC only
-  confirmedAt   DateTime? // null = not confirmed
-  createdAt     DateTime              @default(now())
-  identities    ExternalIdentity[]
-  subscriptions ServiceSubscription[]
-  workflows     Workflow[]
+  id                String                  @id @default(uuid())
+  email             String                  @unique
+  passwordHash      String? // null = account created via OIDC only
+  confirmedAt       DateTime? // null = not confirmed
+  createdAt         DateTime                @default(now())
+  identities        ExternalIdentity[]
+  subscriptions     ServiceSubscription[]
+  workflows         Workflow[]
+  authSessions      AuthSession[]
+  confirmationToken EmailConfirmationToken?
 
   @@map("users")
+}
+
+model AuthSession {
+  id         String    @id @default(uuid())
+  tokenHash  String    @unique
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  @@index([userId])
+  @@map("auth_sessions")
+}
+
+model EmailConfirmationToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@map("email_confirmation_tokens")
 }
 
 model ExternalIdentity {
@@ -76,14 +103,16 @@ model OAuthApiToken {
 }
 
 model Workflow {
-  id        String         @id @default(uuid())
-  userId    String
-  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  enabled   Boolean        @default(false) // activé/désactivé par l'utilisateur
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
-  nodes     WorkflowNode[]
+  id           String         @id @default(uuid())
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  enabled      Boolean        @default(false) // activé/désactivé par l'utilisateur
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  nodes        WorkflowNode[]
+  hook         Hook?
+  workflowRuns WorkflowRun[]
 
   @@index([userId])
   @@map("workflows")
@@ -115,4 +144,68 @@ model WorkflowNode {
   @@unique([workflowId, branch, position]) // deux nœuds ne peuvent pas avoir la même place
   @@unique([workflowId, key]) // une référence {{ node_2.x }} désigne un seul nœud
   @@map("workflow_nodes")
+}
+
+model Hook {
+  id           String      @id @default(uuid())
+  workflowId   String      @unique // un hook par workflow
+  workflow     Workflow    @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  cursor       String? // état propre au service : dernier id vu, date, page token…
+  lastPolledAt DateTime?
+  events       HookEvent[]
+
+  @@map("hooks")
+}
+
+model HookEvent {
+  id              String        @id @default(uuid())
+  hookId          String
+  hook            Hook          @relation(fields: [hookId], references: [id], onDelete: Cascade)
+  externalEventId String // id de l'occurrence chez le service : id du mail, de l'issue…
+  receivedAt      DateTime      @default(now())
+  runs            WorkflowRun[]
+
+  @@unique([hookId, externalEventId]) // un événement déjà vu est refusé par la base
+  @@map("hook_events")
+}
+
+enum RunStatus {
+  RUNNING
+  SUSPENDED // AI-REVIEW : en attente d'une revue humaine
+  SUCCEEDED
+  FAILED
+  REJECTED // AI-REVIEW : refusé, distinct d'un échec
+}
+
+model WorkflowRun {
+  id         String     @id @default(uuid())
+  workflowId String
+  workflow   Workflow   @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  eventId    String?
+  event      HookEvent? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  status     RunStatus  @default(RUNNING)
+  error      String?
+  startedAt  DateTime   @default(now())
+  finishedAt DateTime?
+  steps      RunStep[]
+
+  @@index([workflowId, startedAt])
+  @@map("workflow_runs")
+}
+
+model RunStep {
+  id         String      @id @default(uuid())
+  runId      String
+  run        WorkflowRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  nodeKey    String // copie, pas une clé étrangère : les nœuds sont recréés à chaque enregistrement
+  nodeType   String // copie aussi : "drive.upload_file"
+  status     RunStatus
+  input      Json?
+  output     Json?
+  error      String?
+  startedAt  DateTime    @default(now())
+  finishedAt DateTime?
+
+  @@unique([runId, nodeKey])
+  @@map("run_steps")
 }

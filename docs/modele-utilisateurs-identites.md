@@ -1,4 +1,4 @@
-# Modèle de données : utilisateurs et identités externes
+# Modèle de données : comptes, identités et sessions
 
 | | |
 |---|---|
@@ -25,9 +25,40 @@ services, modélisés séparément.
 |---|---|---|---|
 | `id` | texte (UUID) | clé primaire | Identifiant interne |
 | `email` | texte | unique, non nul | Identifiant de connexion |
-| `passwordHash` | texte | nullable | Mot de passe haché ; `NULL` = compte sans mot de passe (créé via OIDC) |
-| `confirmedAt` | horodatage | nullable | `NULL` = compte non confirmé ; sinon, date de confirmation |
+| `passwordHash` | texte | nullable | Mot de passe haché avec scrypt ; `NULL` = compte sans mot de passe local (créé via OIDC) |
+| `confirmedAt` | horodatage | nullable | `NULL` = compte non confirmé ; un compte non confirmé ne peut pas se connecter |
 | `createdAt` | horodatage | défaut `now()` | Date de création |
+
+### `email_confirmation_tokens` : confirmation d'adresse
+
+| Colonne | Type | Contraintes | Rôle |
+|---|---|---|---|
+| `id` | texte (UUID) | clé primaire | Identifiant interne |
+| `tokenHash` | texte | unique, non nul | Empreinte SHA-256 du code à usage unique ; le code brut n'est jamais stocké |
+| `userId` | texte | unique, clé étrangère vers `users.id`, `ON DELETE CASCADE` | Compte à confirmer ; un seul code actif par compte |
+| `createdAt` | horodatage | défaut `now()` | Date d'émission |
+| `expiresAt` | horodatage | non nul | Expiration du code, 24 heures après son émission |
+
+Le code est consommé lors de la confirmation. Une nouvelle demande remplace le
+code précédent. En développement sans SMTP, l'API renvoie le code pour faciliter
+les essais ; en production, il est envoyé par courriel et n'apparaît pas dans la
+réponse API.
+
+### `auth_sessions` : sessions d'authentification AREA
+
+| Colonne | Type | Contraintes | Rôle |
+|---|---|---|---|
+| `id` | texte (UUID) | clé primaire | Identifiant interne |
+| `tokenHash` | texte | unique, non nul | Empreinte SHA-256 de l'identifiant de session opaque |
+| `userId` | texte | clé étrangère vers `users.id`, `ON DELETE CASCADE` | Propriétaire de la session |
+| `createdAt` | horodatage | défaut `now()` | Date de création |
+| `lastSeenAt` | horodatage | défaut `now()` | Dernière activité connue |
+| `expiresAt` | horodatage | non nul | Date d'expiration absolue de la session |
+| `revokedAt` | horodatage | nullable | Révocation de la session, si renseignée |
+
+Le jeton remis au client est aléatoire et opaque, pas un JWT. Seule son empreinte
+est stockée. Il est distinct du code de confirmation et des jetons OAuth des
+services tiers.
 
 ### `external_identities` : identité chez un fournisseur OIDC
 
@@ -93,6 +124,5 @@ INSERT INTO external_identities(id, provider, subject, "userId") VALUES ('i2', '
 
 - L'unicité de l'email est sensible à la casse (`A@x.io` ≠ `a@x.io`) : le serveur
   doit normaliser l'email en minuscules avant écriture.
-- Le jeton de confirmation de compte n'est pas encore modélisé.
 - La liste des fournisseurs (`provider`) est du texte libre ; elle sera bornée par
   la configuration du serveur.

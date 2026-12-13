@@ -93,6 +93,9 @@ Mesures prévues pour l'app React Native retenue.
 | APK décompilée | Aucun secret dans l'app (pas de client secret, pas de clé d'API) ; attention, toute variable `EXPO_PUBLIC_*` est copiée en clair dans l'APK | Revue de code |
 | Permissions inutiles | Expo ajoute par défaut 6 permissions (affichage par-dessus les autres apps, stockage externe, vibration, biométrie) : retirées par `blockedPermissions` dans `app.json`, l'APK ne demande plus que `INTERNET` | **[POC-4]** |
 
+> **Révisé le 2026-12-12** par l'[ADR-0004](ADR/ADR-0004-http-reseau-local.md) : HTTP est aussi
+> autorisé dans l'APK de release, mais seulement vers une adresse du réseau local.
+
 ---
 
 ## 6. Décision
@@ -159,8 +162,10 @@ Limites :
 
 ## 8. Questions ouvertes
 
-- **Mode d'authentification** : token Bearer ou cookie, à décider avec l'étude backend. Sur mobile,
-  un token Bearer dans expo-secure-store est le plus simple, c'est ce que fait la PoC.
+- **Mode d'authentification** : décidé dans
+  [`ADR-0003`](ADR/ADR-0003-authentication-sessions.md). Le mobile utilise un
+  jeton de session opaque Bearer dans SecureStore ; le cookie `HttpOnly` est
+  réservé au client web. La PoC React utilise déjà SecureStore.
 - **Retour dans l'app après une connexion OAuth** : un schéma `area://` suffit pour le MVP ; des
   liens `https://` vérifiés (Android App Links) seraient plus sûrs mais demandent un domaine.
 

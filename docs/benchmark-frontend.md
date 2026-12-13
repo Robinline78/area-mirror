@@ -176,7 +176,12 @@ En bonus, le mobile est parti sur React Native : on pourra partager les types de
 
 On reviendra sur ce choix si React Flow ne permet pas de faire un builder accessible au clavier.
 
-**Reste ouvert :** le serveur renvoie aujourd'hui un JWT en `Bearer`, alors que côté web on préfère un cookie `HttpOnly`. À décider avec le backend avant de coder le login.
+**Authentification :** la décision est documentée dans
+[`ADR-0003`](ADR/ADR-0003-authentication-sessions.md). Le MVP utilise une
+session opaque ; le web doit la transporter dans un cookie `HttpOnly` et le
+mobile dans un Bearer conservé avec SecureStore. Le backend renvoie actuellement
+le jeton opaque dans le JSON pour tous les clients ; le cookie web reste à
+implémenter.
 
 <br>
 
