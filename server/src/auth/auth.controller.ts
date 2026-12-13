@@ -7,6 +7,7 @@ import { LoginDto } from './dto/login.dto.js';
 import { LoginResponseDto } from './dto/login-response.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { RegisterResponseDto } from './dto/register-response.dto.js';
+import { ApiErrorResponseDto } from '../common/dto/api-error-response.dto.js';
 
 @ApiTags('Authentification')
 @Controller('auth')
@@ -23,8 +24,8 @@ export class AuthController {
     description: 'Instructions de confirmation envoyées',
     type: RegisterResponseDto,
   })
-  @ApiResponse({ status: 422, description: 'Email ou mot de passe invalide' })
-  @ApiResponse({ status: 503, description: 'Envoi de courriel non disponible' })
+  @ApiResponse({ status: 422, description: 'Email ou mot de passe invalide', type: ApiErrorResponseDto })
+  @ApiResponse({ status: 503, description: 'Envoi de courriel non disponible', type: ApiErrorResponseDto })
   register(@Body() body: RegisterDto) {
     return this.authService.register(body);
   }
@@ -40,8 +41,9 @@ export class AuthController {
   @ApiResponse({
     status: 400,
     description: 'Code de confirmation invalide ou expiré',
+    type: ApiErrorResponseDto,
   })
-  @ApiResponse({ status: 422, description: 'Code de confirmation mal formé' })
+  @ApiResponse({ status: 422, description: 'Code de confirmation mal formé', type: ApiErrorResponseDto })
   confirmEmail(@Body() body: ConfirmEmailDto) {
     return this.authService.confirmEmail(body);
   }
@@ -57,8 +59,9 @@ export class AuthController {
   @ApiResponse({
     status: 401,
     description: 'Identifiants invalides ou compte non confirmé',
+    type: ApiErrorResponseDto,
   })
-  @ApiResponse({ status: 422, description: 'Email ou mot de passe invalide' })
+  @ApiResponse({ status: 422, description: 'Email ou mot de passe invalide', type: ApiErrorResponseDto })
   login(@Body() body: LoginDto) {
     return this.authService.login(body);
   }
