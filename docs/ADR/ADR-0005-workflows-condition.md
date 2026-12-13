@@ -1,4 +1,4 @@
-# ADR-0004 : Nœud condition, key paths et validation des workflows
+# ADR-0005 : Nœud condition, key paths et validation des workflows
 
 - Statut : Accepté
 - Date : 2026-12-12
