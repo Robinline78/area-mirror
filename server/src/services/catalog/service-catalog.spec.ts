@@ -123,4 +123,21 @@ describe('ServiceCatalog', () => {
       }
     });
   });
+
+  describe('recordedOutputsOf', () => {
+    it('returns the outputs kept as-is in the history, none by default', () => {
+      const catalog = new ServiceCatalog([echoService, timerService]);
+      expect(catalog.recordedOutputsOf('timer.every_day')).toEqual(['firedAt', 'date', 'time']);
+      expect(catalog.recordedOutputsOf('echo.repeat_message')).toEqual([]);
+      expect(catalog.recordedOutputsOf('unknown.type')).toEqual([]);
+    });
+
+    it('refuses a recorded output that is not declared', () => {
+      expect(() => new ServiceCatalog([{
+        ...echoService,
+        reactions: [{ ...echoService.reactions[0], recordedOutputs: ['secret'] }],
+      }])).toThrow('records an undeclared output: secret');
+    });
+  });
 });
+
