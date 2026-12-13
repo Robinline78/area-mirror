@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { echoService } from '../examples/echo.service.js';
+import { timerService } from '../timer/timer.service.js';
 import { ServiceCatalog, ServiceCatalogError } from './service-catalog.js';
 
 const context = { signal: new AbortController().signal };
@@ -73,5 +74,53 @@ describe('ServiceCatalog', () => {
     await catalog.runReaction('echo.repeat_message', { message: 'hi' }, oauthContext);
 
     expect(run).toHaveBeenCalledWith({ message: 'hi' }, oauthContext);
+  });
+
+  describe('pollAction', () => {
+    const now = new Date('2026-12-14T10:00:00Z');
+    const pollContext = { now, signal: new AbortController().signal };
+
+    it('polls a trigger and returns its events and cursor', async () => {
+      const catalog = new ServiceCatalog([timerService]);
+      await expect(
+        catalog.pollAction('timer.every_interval', { minutes: 15 }, pollContext),
+      ).resolves.toMatchObject({ events: [], cursor: expect.stringMatching(/^15\|/) });
+    });
+
+    it('validates the parameters before polling', async () => {
+      const catalog = new ServiceCatalog([timerService]);
+      await expect(catalog.pollAction('timer.every_day', {}, pollContext)).rejects.toThrow(
+        'Missing parameter',
+      );
+    });
+
+    it('refuses to poll a reaction', async () => {
+      const catalog = new ServiceCatalog([echoService]);
+      await expect(
+        catalog.pollAction('echo.repeat_message', { message: 'x' }, pollContext),
+      ).rejects.toThrow('is a reaction');
+    });
+
+    it.each([
+      ['an undeclared output', { events: [{ id: 'e1', payload: { secret: 1 } }] }, 'undeclared output'],
+      ['an event without id', { events: [{ id: '', payload: {} }] }, 'invalid event'],
+      ['no events list', { cursor: 'x' }, 'invalid poll result'],
+    ])('rejects %s', async (_case, result, message) => {
+      const catalog = new ServiceCatalog([{
+        ...echoService,
+        actions: [{ ...echoService.actions[0], poll: async () => result as never }],
+      }]);
+      await expect(catalog.pollAction('echo.message_received', {}, pollContext)).rejects.toThrow(message);
+    });
+
+    it('does not expose poll or run in describe()', () => {
+      const catalog = new ServiceCatalog([echoService, timerService]);
+      for (const service of catalog.describe()) {
+        for (const node of [...service.actions, ...service.reactions]) {
+          expect(node).not.toHaveProperty('poll');
+          expect(node).not.toHaveProperty('run');
+        }
+      }
+    });
   });
 });

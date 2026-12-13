@@ -6,7 +6,8 @@ sont globaux et préfixés par l'identifiant du service, par exemple
 `echo.message_received`.
 
 Une action et une réaction déclarent leur nom, leurs paramètres typés et les
-clés qu'elles publient. Les réactions ajoutent une fonction `run` qui reçoit
+clés qu'elles publient. Les actions ajoutent une fonction `poll` qui détecte les
+nouvelles occurrences. Les réactions ajoutent une fonction `run` qui reçoit
 des paramètres déjà validés et renvoie un objet dont les clés doivent être
 déclarées dans `outputs`.
 
@@ -24,17 +25,31 @@ déclarées dans `outputs`.
    le passer à `fetch` ou axios. Pour un service `oauth2`, `context.accessToken`
    contient le token de l'utilisateur ; s'il n'a pas de compte connecté, le
    moteur fait échouer l'étape sans appeler `run`.
-4. Ajouter la définition à la liste passée au `ServiceCatalog` dans
+4. Implémenter `poll(params, context)` pour chaque action. Elle renvoie
+   `{ events, cursor }` :
+   - chaque événement a un `id` **stable** : la même occurrence doit toujours
+     donner le même id (id du mail, de l'issue, créneau horaire…). Le hook
+     s'appuie sur la contrainte `UNIQUE(hookId, externalEventId)` pour ne jamais
+     la traiter deux fois ;
+   - `payload` ne contient que des clés déclarées dans `outputs` ;
+   - `cursor` est stocké par le hook et rendu au poll suivant
+     (`context.cursor`) ; il est absent au premier poll, qui ne déclenche rien ;
+   - `context.now` donne l'heure courante : l'utiliser plutôt que `new Date()`
+     rend le poll testable.
+
+   Voir [`timer.service.ts`](../server/src/services/timer/timer.service.ts).
+5. Ajouter la définition à la liste passée au `ServiceCatalog` dans
    [`services.module.ts`](../server/src/services/services.module.ts).
-5. Ajouter des tests de validation, d'exécution et de clés publiées.
+6. Ajouter des tests de validation, d'exécution et de clés publiées.
 
 Le catalogue stocke les types dans une `Map`, sait distinguer les triggers
 (`actions`) des réactions et fournit `outputsOf(type)`,
 `kindOf(type)`, `parametersOf(type)`, `serviceOf(type)`,
-`validateParams(type, params)` et `runReaction(type, params, context)`. Le moteur peut
+`validateParams(type, params)`, `runReaction(type, params, context)` et
+`pollAction(type, params, context)`. Le moteur peut
 consommer cette interface sans importer ni modifier le code des connecteurs.
 
 Ce catalogue constitue le socle des futures descriptions machine-lisibles
 `about.json` et du HOWTOCONTRIBUTE. Il ne fait pas encore le flux OAuth
-(connexion et rafraîchissement du token) ni la détection effective des
-événements.
+(connexion et rafraîchissement du token) ; la planification des polls est faite
+par les hooks.
