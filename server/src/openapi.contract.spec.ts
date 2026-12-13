@@ -9,6 +9,7 @@ import { AuthService } from './auth/auth.service.js';
 import { HealthService } from './health/health.service.js';
 import { AuthController } from './auth/auth.controller.js';
 import { HealthController } from './health/health.controller.js';
+import { AuthGuard } from './auth/auth.guard.js';
 
 describe('OpenAPI response contract', () => {
   let app: INestApplication;
@@ -17,6 +18,8 @@ describe('OpenAPI response contract', () => {
     register: vi.fn(),
     confirmEmail: vi.fn(),
     login: vi.fn(),
+    getSessionUser: vi.fn(),
+    logout: vi.fn(),
   };
   const health = { check: vi.fn() };
 
@@ -25,6 +28,7 @@ describe('OpenAPI response contract', () => {
       controllers: [AuthController, HealthController],
       providers: [
         { provide: AuthService, useValue: auth },
+        AuthGuard,
         { provide: HealthService, useValue: health },
       ],
     })
@@ -107,5 +111,29 @@ describe('OpenAPI response contract', () => {
     auth.login.mockRejectedValueOnce(new UnprocessableEntityException('Invalid request'));
     const malformed = await request(app.getHttpServer()).post('/auth/login').send({}).expect(422);
     assertContract('/auth/login', 'post', malformed.status, malformed.body);
+  });
+
+  it('refuses unauthenticated access to the protected route and accepts a valid session', async () => {
+    const anonymous = await request(app.getHttpServer()).get('/auth/me').expect(401);
+    assertContract('/auth/me', 'get', anonymous.status, anonymous.body);
+
+    auth.getSessionUser.mockResolvedValueOnce({ id: 'user-id', email: 'a@b.com' });
+    const authenticated = await request(app.getHttpServer())
+      .get('/auth/me')
+      .set('Authorization', `Bearer ${'a'.repeat(43)}`)
+      .expect(200);
+    assertContract('/auth/me', 'get', authenticated.status, authenticated.body);
+    expect(auth.getSessionUser).toHaveBeenCalledWith('a'.repeat(43));
+  });
+
+  it('requires a valid session to logout and revokes that session', async () => {
+    await request(app.getHttpServer()).post('/auth/logout').expect(401);
+    auth.getSessionUser.mockResolvedValueOnce({ id: 'user-id', email: 'a@b.com' });
+    auth.logout.mockResolvedValueOnce(undefined);
+    await request(app.getHttpServer())
+      .post('/auth/logout')
+      .set('Authorization', `Bearer ${'b'.repeat(43)}`)
+      .expect(204);
+    expect(auth.logout).toHaveBeenCalledWith('b'.repeat(43));
   });
 });

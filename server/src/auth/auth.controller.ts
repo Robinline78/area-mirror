@@ -1,5 +1,8 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import type { AuthenticatedRequest } from './auth.guard.js';
+import { AuthGuard } from './auth.guard.js';
+import { SessionResponseDto } from './dto/session-response.dto.js';
 import { AuthService } from './auth.service.js';
 import { ConfirmEmailDto } from './dto/confirm-email.dto.js';
 import { ConfirmEmailResponseDto } from './dto/confirm-email-response.dto.js';
@@ -64,5 +67,26 @@ export class AuthController {
   @ApiResponse({ status: 422, description: 'Email ou mot de passe invalide', type: ApiErrorResponseDto })
   login(@Body() body: LoginDto) {
     return this.authService.login(body);
+  }
+
+  @Get('me')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Retourner le compte de la session courante' })
+  @ApiResponse({ status: 200, description: 'Session valide', type: SessionResponseDto })
+  @ApiResponse({ status: 401, description: 'Session absente, invalide ou expirée', type: ApiErrorResponseDto })
+  me(@Req() request: AuthenticatedRequest) {
+    return { user: request.auth.user };
+  }
+
+  @Post('logout')
+  @UseGuards(AuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Révoquer la session courante' })
+  @ApiResponse({ status: 204, description: 'Session fermée' })
+  @ApiResponse({ status: 401, description: 'Session absente, invalide ou expirée', type: ApiErrorResponseDto })
+  async logout(@Req() request: AuthenticatedRequest) {
+    await this.authService.logout(request.auth.sessionToken);
   }
 }
