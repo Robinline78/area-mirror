@@ -115,13 +115,33 @@ npx expo-doctor          # vérifie la configuration du projet
 Si une dépendance indirecte pose problème (exemple : `react-dom` doit avoir la même version que
 `react`), l'ajouter explicitement avec `npx expo install`.
 
+Exception : les outils qui ne tournent que sur le PC, jamais dans l'app (comme
+`@hey-api/openapi-ts`), s'installent avec `npm install -D`.
+
+## Client API
+
+Les appels au serveur passent par un client généré depuis le contrat OpenAPI du serveur, avec le
+même outil et la même configuration que le web. Il est rangé dans `src/api/generated/`, ne pas
+modifier ces fichiers à la main : ils sont écrasés à chaque génération.
+
+Quand le serveur ajoute ou change une route :
+
+```sh
+docker compose up -d --build server
+npm run api   # lit http://localhost:3000/openapi.json
+```
+
+Pour lire le contrat ailleurs : `OPENAPI_URL=http://<adresse>/openapi.json npm run api`.
+Le dossier `generated/` est versionné : le build de l'APK n'a pas besoin du serveur.
+
 ## Organisation
 
 - `src/app/` : les écrans (Expo Router : un fichier = un écran, `_layout.tsx` = la navigation,
   `+not-found.tsx` = page introuvable).
 - `src/api/` : l'accès au serveur. `address.ts` (validation de l'adresse) et `health.ts`
   (appel à `/health`) n'importent pas React Native, ils se testent sans téléphone ;
-  `auth.ts` (inscription et connexion) non plus ; `storage.ts` range l'adresse du serveur,
+  `auth.ts` (inscription et connexion) non plus ; ces deux fichiers appellent le client généré
+  (`generated/`, voir « Client API ») ; `storage.ts` range l'adresse du serveur,
   `session.ts` le token de session.
 - `src/styles.ts` : styles communs aux formulaires.
 - `app.json` : configuration de l'app. Les permissions Android ajoutées par défaut par Expo y sont

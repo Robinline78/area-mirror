@@ -1,5 +1,7 @@
-// Appelle GET /health pour vérifier que l'adresse mène bien au serveur AREA.
+// Appelle GET /health pour vérifier que l'adresse mène bien au serveur AREA,
+// avec le client généré depuis l'OpenAPI du serveur (npm run api).
 // Pas d'import de React Native ici : ce code se teste sans téléphone.
+import { healthControllerCheck } from './generated';
 
 export type HealthResult =
   | 'ok'
@@ -19,22 +21,17 @@ export async function checkServerHealth(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const response = await fetch(`${address}/health`, {
-      headers: { Accept: 'application/json' },
+    const { data, error, response } = await healthControllerCheck({
+      baseUrl: address,
       signal: controller.signal,
     });
-    const body: unknown = await response.json().catch(() => null);
+    // Le client généré ne lève pas d'erreur : sans réponse, `response` est vide.
+    if (!response) return controller.signal.aborted ? 'timeout' : 'unreachable';
 
-    if (response.status === 200 && field(body, 'status') === 'ok') return 'ok';
-    if (response.status === 503 && field(body, 'database') === 'unavailable') return 'database-down';
+    if (response.status === 200 && data?.status === 'ok') return 'ok';
+    if (response.status === 503 && error?.code === 'SERVICE_UNAVAILABLE') return 'database-down';
     return 'unexpected';
-  } catch {
-    return controller.signal.aborted ? 'timeout' : 'unreachable';
   } finally {
     clearTimeout(timer);
   }
-}
-
-function field(body: unknown, key: string): unknown {
-  return typeof body === 'object' && body !== null ? (body as Record<string, unknown>)[key] : undefined;
 }

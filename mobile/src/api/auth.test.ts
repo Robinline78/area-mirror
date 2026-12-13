@@ -2,7 +2,15 @@ import { login, register } from './auth';
 
 // Simule une réponse du serveur.
 function respond(status: number, body: unknown) {
-  globalThis.fetch = jest.fn(async () => ({ status, json: async () => body }) as unknown as Response);
+  globalThis.fetch = jest.fn(
+    async () =>
+      new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }),
+  );
+}
+
+// La requête envoyée par le client généré au dernier appel de fetch.
+function sentRequest(): Request {
+  return (globalThis.fetch as jest.Mock).mock.calls[0][0];
 }
 
 function noResponse() {
@@ -15,10 +23,9 @@ describe('login', () => {
   test('200 : renvoie le token de session', async () => {
     respond(200, { sessionToken: 'abc', tokenType: 'Bearer', expiresIn: 604800 });
     await expect(login('http://host', 'a@b.fr', 'secret')).resolves.toEqual({ ok: true, token: 'abc' });
-    expect(globalThis.fetch).toHaveBeenCalledWith(
-      'http://host/auth/login',
-      expect.objectContaining({ method: 'POST', body: '{"email":"a@b.fr","password":"secret"}' }),
-    );
+    expect(sentRequest().url).toBe('http://host/auth/login');
+    expect(sentRequest().method).toBe('POST');
+    await expect(sentRequest().text()).resolves.toBe('{"email":"a@b.fr","password":"secret"}');
   });
 
   test('401 : mauvais identifiants ou compte non confirmé', async () => {
@@ -61,7 +68,7 @@ describe('register', () => {
       ok: true,
       confirmationUrl: undefined,
     });
-    expect(globalThis.fetch).toHaveBeenCalledWith('http://host/auth/register', expect.anything());
+    expect(sentRequest().url).toBe('http://host/auth/register');
   });
 
   test('202 en développement : renvoie le lien de confirmation', async () => {

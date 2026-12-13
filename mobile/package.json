@@ -20,6 +20,7 @@
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
     "jest": "~30.5.2",
@@ -35,6 +36,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src/",
     "test": "jest",
+    "api": "openapi-ts",
     "build": "tsc --noEmit && expo export --platform android"
   },
   "jest": {
