@@ -1,0 +1,14 @@
+import { Module } from '@nestjs/common';
+import { ServiceCatalog } from './catalog/service-catalog.js';
+import { echoService } from './examples/echo.service.js';
+
+@Module({
+  providers: [
+    {
+      provide: ServiceCatalog,
+      useFactory: () => new ServiceCatalog([echoService]),
+    },
+  ],
+  exports: [ServiceCatalog],
+})
+export class ServicesModule {}
