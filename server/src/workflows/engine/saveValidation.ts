@@ -43,12 +43,20 @@ export function validateWorkflow(
   nodes: readonly WorkflowNodeInput[],
   outputsOf: OutputsOf,
 ): ValidationError[] {
+  const safeOutputsOf = onlyLists(outputsOf);
   return [
-    ...checkKeysAndTypes(nodes, outputsOf),
+    ...checkKeysAndTypes(nodes, safeOutputsOf),
     ...checkPositions(nodes),
     ...checkStructure(nodes),
-    ...checkReferences(nodes, outputsOf),
+    ...checkReferences(nodes, safeOutputsOf),
   ];
+}
+
+function onlyLists(outputsOf: OutputsOf): OutputsOf {
+  return (type) => {
+    const outputs = outputsOf(type);
+    return Array.isArray(outputs) ? outputs : undefined;
+  };
 }
 
 function checkKeysAndTypes(
