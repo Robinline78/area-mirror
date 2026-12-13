@@ -157,17 +157,25 @@ export class ServiceCatalog {
       description: service.description,
       auth: service.auth,
       actions: service.actions.map(({ type, name, description, parameters, outputs }) => ({
+        kind: 'trigger' as const,
         type,
         name,
         description,
-        parameters,
+        parameters: parameters.map((parameter) => ({
+          ...parameter,
+          required: parameter.required ?? false,
+        })),
         outputs,
       })),
       reactions: service.reactions.map(({ type, name, description, parameters, outputs }) => ({
+        kind: 'reaction' as const,
         type,
         name,
         description,
-        parameters,
+        parameters: parameters.map((parameter) => ({
+          ...parameter,
+          required: parameter.required ?? false,
+        })),
         outputs,
       })),
     }));

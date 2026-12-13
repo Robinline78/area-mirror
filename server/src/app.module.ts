@@ -4,6 +4,7 @@ import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ServicesModule } from './services/services.module.js';
 import { WorkflowsModule } from './workflows/workflows.module.js';
+import { AboutModule } from './services/about/about.module.js';
 
 @Module({
   imports: [
@@ -11,6 +12,7 @@ import { WorkflowsModule } from './workflows/workflows.module.js';
     HealthModule,
     AuthModule,
     ServicesModule,
+    AboutModule,
     WorkflowsModule,
   ],
 })
