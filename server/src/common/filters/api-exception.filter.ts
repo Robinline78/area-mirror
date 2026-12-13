@@ -22,14 +22,24 @@ export class ApiExceptionFilter implements ExceptionFilter {
       ? String(HttpStatus[statusCode])
       : 'HTTP_ERROR';
     const message = this.getSafeMessage(exception, statusCode);
+    const errors = this.getValidationErrors(exception);
 
     response.status(statusCode).json({
       statusCode,
       code,
       message,
+      ...(errors ? { errors } : {}),
       timestamp: new Date().toISOString(),
       path: request.path,
     });
+  }
+
+  private getValidationErrors(exception: unknown): unknown[] | undefined {
+    if (!(exception instanceof HttpException)) return undefined;
+    const body = exception.getResponse();
+    if (typeof body !== 'object' || body === null || !('errors' in body)) return undefined;
+    const errors = (body as { errors?: unknown }).errors;
+    return Array.isArray(errors) ? errors : undefined;
   }
 
   private getSafeMessage(exception: unknown, statusCode: number): string {

@@ -28,7 +28,9 @@ une réaction après lui, au plus une condition en fin de `MAIN`, branches
 types et paramètres déclarés au catalogue, références vers une sortie publiée
 par un nœud exécuté avant celui qui l'utilise.
 
-Les erreurs ont un message lisible, par exemple :
-`Workflow is invalid: [trigger] Unknown node type "provider.unknown"`.
+Une structure de workflow invalide répond `400` avec un message général et
+une liste `errors`. Chaque erreur contient `rule`, `nodeKey` (si elle vise un
+nœud) et `message`, afin que le builder puisse afficher l’erreur près du bon
+nœud. Les erreurs de forme du corps de requête restent des erreurs `422`.
 Le contrat complet des routes et réponses est servi dans Swagger sur `/docs` et
 OpenAPI sur `/openapi.json`.

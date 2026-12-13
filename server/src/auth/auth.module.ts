@@ -7,5 +7,6 @@ import { AuthGuard } from './auth.guard.js';
 @Module({
   controllers: [AuthController],
   providers: [AuthService, EmailService, AuthGuard],
+  exports: [AuthService, AuthGuard],
 })
 export class AuthModule {}
