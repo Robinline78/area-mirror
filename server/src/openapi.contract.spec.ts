@@ -10,6 +10,9 @@ import { HealthService } from './health/health.service.js';
 import { AuthController } from './auth/auth.controller.js';
 import { HealthController } from './health/health.controller.js';
 import { AuthGuard } from './auth/auth.guard.js';
+import { AboutController } from './services/about/about.controller.js';
+import { ServiceCatalog } from './services/catalog/service-catalog.js';
+import { echoService } from './services/examples/echo.service.js';
 
 describe('OpenAPI response contract', () => {
   let app: INestApplication;
@@ -22,14 +25,28 @@ describe('OpenAPI response contract', () => {
     logout: vi.fn(),
   };
   const health = { check: vi.fn() };
+  const serviceCatalog = new ServiceCatalog([echoService, {
+    id: 'test_service',
+    name: 'Test service',
+    auth: 'none',
+    actions: [{
+      type: 'test_service.changed',
+      name: 'Changed',
+      parameters: [{ name: 'field', type: 'string', required: true }],
+      outputs: ['value'],
+      async poll() { return { events: [] }; },
+    }],
+    reactions: [],
+  }]);
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      controllers: [AuthController, HealthController],
+      controllers: [AuthController, HealthController, AboutController],
       providers: [
         { provide: AuthService, useValue: auth },
         AuthGuard,
         { provide: HealthService, useValue: health },
+        { provide: ServiceCatalog, useValue: serviceCatalog },
       ],
     })
       .compile();
@@ -135,5 +152,20 @@ describe('OpenAPI response contract', () => {
       .set('Authorization', `Bearer ${'b'.repeat(43)}`)
       .expect(204);
     expect(auth.logout).toHaveBeenCalledWith('b'.repeat(43));
+  });
+
+  it('serves a versioned about.json generated from registered services', async () => {
+    const result = await request(app.getHttpServer()).get('/about.json').expect(200);
+    assertContract('/about.json', 'get', result.status, result.body);
+    expect(result.body.schemaVersion).toBe('1.0.0');
+    expect(result.body.services).toContainEqual(expect.objectContaining({
+      id: 'test_service',
+      actions: [expect.objectContaining({
+        kind: 'trigger',
+        type: 'test_service.changed',
+        parameters: [expect.objectContaining({ name: 'field', type: 'string', required: true })],
+        outputs: ['value'],
+      })],
+    }));
   });
 });

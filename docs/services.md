@@ -49,7 +49,18 @@ Le catalogue stocke les types dans une `Map`, sait distinguer les triggers
 `pollAction(type, params, context)`. Le moteur peut
 consommer cette interface sans importer ni modifier le code des connecteurs.
 
-Ce catalogue constitue le socle des futures descriptions machine-lisibles
-`about.json` et du HOWTOCONTRIBUTE. Il ne fait pas encore le flux OAuth
-(connexion et rafraîchissement du token) ; la planification des polls est faite
-par les hooks.
+## Découverte par les clients
+
+Le backend expose le catalogue courant via `GET /about.json` (également déclaré
+dans OpenAPI). La réponse comprend `schemaVersion` et la liste `services`. Chaque
+service expose son identifiant, son nom, sa description et son mode
+d'authentification ; ses actions et réactions listent le type, le genre, les
+paramètres et les sorties publiées.
+
+La version actuelle du format est `1.0.0`. Incrémenter la version majeure en cas
+de changement incompatible de structure, mineure pour un ajout compatible et
+corrective pour une clarification sans changement de structure. Le test du
+contrat vérifie que le endpoint contient aussi tout nouveau service enregistré.
+
+Le catalogue ne fait pas encore le flux OAuth (connexion et rafraîchissement
+du token) ; la planification des polls est faite par les hooks.
