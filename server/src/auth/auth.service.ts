@@ -146,6 +146,24 @@ export class AuthService {
     };
   }
 
+  async getSessionUser(sessionToken: string) {
+    const session = await this.prisma.authSession.findUnique({
+      where: { tokenHash: this.hashToken(sessionToken) },
+      include: { user: true },
+    });
+    if (!session || session.revokedAt || session.expiresAt <= new Date()) {
+      throw new UnauthorizedException('Session is invalid or expired');
+    }
+    return { id: session.user.id, email: session.user.email };
+  }
+
+  async logout(sessionToken: string) {
+    await this.prisma.authSession.updateMany({
+      where: { tokenHash: this.hashToken(sessionToken), revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
   private validateRegistration(body: { email?: unknown; password?: unknown }) {
     if (
       typeof body?.email !== 'string' ||

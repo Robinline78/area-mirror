@@ -38,6 +38,10 @@ Le serveur écoute sur le port `3000` (ou `PORT`).
   un jeton de session opaque à envoyer comme Bearer, valable au plus sept jours.
   Un compte non confirmé ne peut pas se connecter. Le jeton de session n'est pas
   un JWT et sa seule empreinte est conservée en base.
+- `GET /auth/me` est une route protégée : elle renvoie le compte courant si le
+  Bearer est valide, sinon `401`.
+- `POST /auth/logout` révoque le Bearer courant ; toute requête protégée faite
+  ensuite avec ce jeton est refusée.
 
 Les mots de passe sont hachés avec scrypt et un sel aléatoire. Les codes de
 confirmation ne sont stockés qu'en SHA-256 ; ils ne sont ni des mots de passe ni
