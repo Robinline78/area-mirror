@@ -1,7 +1,12 @@
-// Inscription et connexion : appels à POST /auth/register et POST /auth/login,
-// avec le client généré depuis l'OpenAPI du serveur (npm run api).
+// Inscription, connexion, session et déconnexion : appels à /auth/register, /auth/login,
+// /auth/me et /auth/logout, avec le client généré depuis l'OpenAPI du serveur (npm run api).
 // Pas d'import de React Native ici : ce code se teste sans téléphone.
-import { authControllerLogin, authControllerRegister } from './generated';
+import {
+  authControllerLogin,
+  authControllerLogout,
+  authControllerMe,
+  authControllerRegister,
+} from './generated';
 
 export type RegisterResult =
   | { ok: true; confirmationUrl?: string }
@@ -43,6 +48,36 @@ export async function login(address: string, email: string, password: string): P
   if (response.status === 401) return { ok: false, error: 'wrong-credentials' };
   if (response.status === 422) return { ok: false, error: 'invalid-input' };
   return { ok: false, error: 'server-error' };
+}
+
+export type SessionResult =
+  | { ok: true; email: string }
+  | { ok: false; error: 'expired' | 'unreachable' | 'server-error' };
+
+// Le serveur accepte-t-il encore ce token ? 401 : expiré (7 jours) ou annulé par une déconnexion.
+export async function checkSession(address: string, token: string): Promise<SessionResult> {
+  const { data, response } = await withTimeout((signal) =>
+    authControllerMe({ baseUrl: address, headers: bearer(token), signal }),
+  );
+  if (!response) return { ok: false, error: 'unreachable' };
+
+  const email = data?.user?.email;
+  if (response.status === 200 && typeof email === 'string') return { ok: true, email };
+  if (response.status === 401) return { ok: false, error: 'expired' };
+  return { ok: false, error: 'server-error' };
+}
+
+// Demande au serveur d'annuler la session : le token ne marchera plus, même s'il a été copié.
+// Si le serveur ne répond pas, on ne fait rien de plus : l'app efface le token quand même.
+export async function logout(address: string, token: string): Promise<void> {
+  await withTimeout((signal) =>
+    authControllerLogout({ baseUrl: address, headers: bearer(token), signal }),
+  );
+}
+
+// Le token de session s'envoie dans l'en-tête « Authorization: Bearer <token> » (ADR-0003).
+function bearer(token: string) {
+  return { Authorization: `Bearer ${token}` };
 }
 
 const TIMEOUT_MS = 10000;
