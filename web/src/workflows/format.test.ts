@@ -17,7 +17,7 @@ describe('format Duration', () => {
 
 describe('requestError', () => {
   it('log in again on 401', () => {
-    expect(requestError(401)).toBe('Session expired: please log in again.');
+    expect(requestError(401)).toBe('Session expired: log in again.');
   });
 
   it('default message when server not answer', () => {
