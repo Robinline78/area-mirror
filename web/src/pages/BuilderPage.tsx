@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { aboutControllerGetAbout, type AboutNodeDto } from '../api/client';
-import { OPERATORS, type Step } from '../builder/nodes';
+import { useEffect, useState, type FormEvent } from 'react';
+import { aboutControllerGetAbout, workflowsControllerCreate, type AboutNodeDto } from '../api/client';
+import { buildNodes, OPERATORS, type Step } from '../builder/nodes';
 import { StepFields } from '../builder/StepFields';
 
 type Catalog = { triggers: AboutNodeDto[]; reactions: AboutNodeDto[] };
@@ -63,18 +63,38 @@ function Reactions({ branch, title, choices, steps, setSteps }: ReactionsProps) 
 
 function BuilderForm({ triggers, reactions }: Catalog) {
   const [name, setName] = useState('');
+  const [enabled, setEnabled] = useState(true);
   const [trigger, setTrigger] = useState<Step>({ type: triggers[0].type, values: {} });
   const [condition, setCondition] = useState({ left: '', operator: 'eq', right: '' });
   const [thenSteps, setThenSteps] = useState<Step[]>([{ type: reactions[0].type, values: {} }]);
   const [elseSteps, setElseSteps] = useState<Step[]>([]);
+  const [errors, setErrors] = useState<string[]>([]);
+  const [saved, setSaved] = useState('');
+
+  const parametersOf = (type: string) =>
+    [...triggers, ...reactions].find((node) => node.type === type)?.parameters ?? [];
+
+    async function submit(event: FormEvent) {
+    event.preventDefault();
+    setErrors([]);
+    setSaved('');
+    const nodes = buildNodes({ trigger, condition, thenSteps, elseSteps }, parametersOf);
+    const { data } = await workflowsControllerCreate({ body: { name, enabled, nodes } });
+    if (data) 
+      setSaved(`Workflow « ${data.name} » enregistré.`);
+    else 
+      setErrors(["Impossible d'enregistrer le workflow. Réessayer plus tard."]);
+  }
 
   return (
-    <form>
-      <h1>New workflow</h1>
+    <form onSubmit={submit}>
+      <h1>New Workflow</h1>
       <label htmlFor="name">Name</label>
       <input id="name" required value={name} onChange={(e) => setName(e.target.value)} />
+      <label>
+        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> Enable on save
+      </label>
       <StepFields label="Trigger" nodeKey="trigger" choices={triggers} step={trigger} onChange={setTrigger} />
-
       <fieldset>
         <legend>Condition</legend>
         <label htmlFor="left">Value</label>
@@ -98,9 +118,17 @@ function BuilderForm({ triggers, reactions }: Catalog) {
         <label htmlFor="right">Compared to</label>
         <input id="right" value={condition.right} onChange={(e) => setCondition({ ...condition, right: e.target.value })} />
       </fieldset>
-
       <Reactions branch="then" title="If true" choices={reactions} steps={thenSteps} setSteps={setThenSteps} />
       <Reactions branch="else" title="Else" choices={reactions} steps={elseSteps} setSteps={setElseSteps} />
+      {errors.length > 0 && (
+        <ul role="alert">
+          {errors.map((message) => (
+            <li key={message}>{message}</li>
+          ))}
+        </ul>
+      )}
+      {saved && <p role="status">{saved}</p>}
+      <button type="submit">Save</button>
     </form>
   );
 }
