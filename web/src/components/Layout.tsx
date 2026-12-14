@@ -17,7 +17,8 @@ export function Layout() {
         <Link to="/">AREA</Link>{' '}
         {session ? (
           <>
-            <Link to="/workflows/new">Nouveau workflow</Link> {session.email}{' '}
+            <Link to="/workflows">Mes workflows</Link> <Link to="/workflows/new">Nouveau workflow</Link>{' '}
+            {session.email}{' '}
             <button type="button" onClick={logout}>
               Se déconnecter
             </button>
