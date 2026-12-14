@@ -13,7 +13,7 @@ lire, modifier ou supprimer que ses propres workflows.
 | `GET` | `/workflows/:id` | Lit un workflow du compte courant ; répond `404` s'il est absent ou appartient à un autre compte. |
 | `PATCH` | `/workflows/:id/enabled` | Active ou désactive le workflow avec `{ "enabled": true/false }`. |
 | `PUT` | `/workflows/:id` | Remplace le workflow après validation complète. |
-| `DELETE` | `/workflows/:id` | Supprime le workflow ; répond `204`. |
+| `DELETE` | `/workflows/:id` | Supprime le workflow ; répond `204`. Ses exécutions sont gardées ([ADR-0008](ADR/ADR-0008-runs-immuables.md)). |
 | `GET` | `/workflows/:id/runs?limit=50` | Liste les exécutions récentes (limite de 1 à 100). |
 | `GET` | `/workflows/:id/runs/:runId` | Donne le résultat général et le statut, la durée, la sortie ou l'erreur de chaque nœud. |
 
