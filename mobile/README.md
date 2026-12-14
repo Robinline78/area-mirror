@@ -79,6 +79,14 @@ Sans session, l'app ouvre l'écran de connexion. Le parcours :
 5. « Se déconnecter » : `POST /auth/logout` annule la session sur le serveur, puis l'app efface
    le token du téléphone. Si le serveur ne répond pas, le token est effacé quand même.
 
+## Workflows
+
+L'accueil liste les workflows du compte (`GET /workflows`). Le mobile ne les construit pas : on
+les crée depuis le client web. Tirer la liste vers le bas la recharge.
+
+Chaque workflow a un interrupteur : `PATCH /workflows/:id/enabled` l'active ou le désactive. Un
+workflow désactivé n'est plus exécuté par le serveur.
+
 ## Construire l'APK
 
 Avec Docker, depuis la racine du dépôt (rien d'autre à installer) :
@@ -141,9 +149,10 @@ Le dossier `generated/` est versionné : le build de l'APK n'a pas besoin du ser
   `+not-found.tsx` = page introuvable).
 - `src/api/` : l'accès au serveur. `address.ts` (validation de l'adresse) et `health.ts`
   (appel à `/health`) n'importent pas React Native, ils se testent sans téléphone ;
-  `auth.ts` (inscription et connexion) non plus ; ces deux fichiers appellent le client généré
-  (`generated/`, voir « Client API ») ; `storage.ts` range l'adresse du serveur,
-  `session.ts` le token de session.
+  `auth.ts` (inscription et connexion) et `workflows.ts` (liste et interrupteur) non plus ;
+  ces fichiers appellent le client généré (`generated/`, voir « Client API »), avec les outils
+  communs de `request.ts` (en-tête de session, délai maximum) ; `storage.ts` range l'adresse du
+  serveur, `session.ts` le token de session.
 - `src/styles.ts` : styles communs aux formulaires.
 - `app.json` : configuration de l'app. Les permissions Android ajoutées par défaut par Expo y sont
   retirées (`blockedPermissions`), voir la section 5 de l'étude mobile.
