@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ServiceCatalog } from '../services/catalog/service-catalog.js';
@@ -100,8 +100,7 @@ export class WorkflowsService {
 
     const errors = validateWorkflow(parsedNodes, this.catalog);
     if (errors.length > 0) {
-      const details = errors.map(({ nodeKey, message }) => `${nodeKey ? `[${nodeKey}] ` : ''}${message}`);
-      throw invalidInput(`Workflow is invalid: ${details.join('; ')}`);
+      throw new BadRequestException({ message: 'Workflow is invalid', errors });
     }
     return { name: name.trim(), enabled, nodes: parsedNodes };
   }

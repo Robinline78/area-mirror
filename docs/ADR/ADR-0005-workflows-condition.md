@@ -43,7 +43,7 @@ Le remplacement se fait en un seul passage : une valeur insérée n'est jamais r
 
 ### Validation à l'enregistrement
 
-Le serveur refuse l'enregistrement et renvoie toutes les erreurs à la fois si une de ces règles n'est pas respectée.
+Le serveur refuse l'enregistrement et renvoie toutes les erreurs à la fois si une de ces règles n'est pas respectée. L'API des workflows appelle cette validation à chaque création et modification, et répond 400. Les types, leur rôle, leurs paramètres et leurs sorties viennent du catalogue des services ([`docs/services.md`](../services.md)).
 
 | Règle | Détail |
 |---|---|
@@ -51,7 +51,9 @@ Le serveur refuse l'enregistrement et renvoie toutes les erreurs à la fois si u
 | Au plus une condition, non imbriquée | Dans `MAIN`, jamais dans `THEN` ou `ELSE` |
 | Les branches ne fusionnent pas | La condition est le dernier nœud de `MAIN` : rien ne peut s'exécuter après `THEN` et `ELSE` |
 | Pas de branche sans condition | `THEN` et `ELSE` n'existent que s'il y a une condition |
-| Positions et clés | Positions de 0 à n−1 sans trou dans chaque branche, clés uniques, types connus du catalogue |
+| Positions et clés | Positions de 0 à n−1 sans trou dans chaque branche, clés uniques |
+| Type du nœud | Le type existe dans le catalogue et a le bon rôle : un trigger pour le nœud `TRIGGER`, une réaction pour un nœud `REACTION` (règle `wrong_kind`) |
+| Paramètres | Les paramètres obligatoires sont présents, aucun paramètre inconnu, les types sont respectés. Une valeur qui contient un `{{ }}` n'est vérifiée qu'à l'exécution, après substitution |
 | Références `{{ noeud.cle }}` | Le nœud cité s'exécute avant : `MAIN` avant lui, ou tout `MAIN` puis sa propre branche avant lui. `THEN` et `ELSE` ne se citent jamais. La clé fait partie des sorties déclarées par le nœud cité ; une condition n'en déclare aucune |
 
 **Branches vides**
@@ -65,8 +67,8 @@ Le serveur refuse l'enregistrement et renvoie toutes les erreurs à la fois si u
 ## Conséquences
 
 - Aucune entrée utilisateur n'est interprétée comme du code : l'opérateur est un nom pris dans une liste, et un key path est seulement lu dans les sorties des nœuds.
-- Une valeur manquante envoie toujours vers `ELSE` (sauf `is_empty`) : le comportement est prévisible, mais une erreur de donnée en amont peut passer inaperçue. L'historique d'exécution (`run_steps`) garde les valeurs comparées pour le diagnostic.
+- Une valeur manquante envoie toujours vers `ELSE` (sauf `is_empty`) : le comportement est prévisible, mais une erreur de donnée en amont peut passer inaperçue. L'historique d'exécution (`run_steps`) garde la forme des valeurs comparées (`number`, `absent`…) pour le diagnostic, jamais les valeurs elles-mêmes ([ADR-0007](ADR-0007-historique-executions.md)).
 - Une faute de frappe dans un chemin est refusée à l'enregistrement. Elle donnerait sinon une valeur vide à l'exécution.
-- La validation dépend du catalogue des sorties de chaque type de nœud. Seule une liste venant du catalogue est acceptée, pour qu'une propriété héritée (`toString`) ne passe pas pour un type connu.
+- La validation dépend du catalogue : sorties, rôle et paramètres de chaque type de nœud. Seules une liste ou une valeur attendue venant du catalogue sont acceptées, pour qu'une propriété héritée (`toString`) ne passe pas pour un type connu.
 - Ajouter un opérateur demande une modification du serveur et du builder.
 - Implémentation : [`condition.ts`](../../server/src/workflows/engine/condition.ts), [`keypath.ts`](../../server/src/workflows/engine/keypath.ts), [`saveValidation.ts`](../../server/src/workflows/engine/saveValidation.ts).

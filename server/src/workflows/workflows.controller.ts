@@ -41,6 +41,7 @@ export class WorkflowsController {
   @ApiOperation({ summary: 'Créer un workflow après validation de sa structure' })
   @ApiResponse({ status: 201, type: WorkflowResponseDto })
   @ApiResponse({ status: 401, description: 'Session requise', type: ApiErrorResponseDto })
+  @ApiResponse({ status: 400, description: 'Workflow invalide, avec une erreur structurée par nœud', type: ApiErrorResponseDto })
   @ApiResponse({ status: 422, description: 'Workflow invalide', type: ApiErrorResponseDto })
   create(@Req() request: AuthenticatedRequest, @Body() body: WorkflowInputDto) {
     return this.workflows.create(request.auth.user.id, body);
@@ -121,6 +122,7 @@ export class WorkflowsController {
   @ApiResponse({ status: 200, type: WorkflowResponseDto })
   @ApiResponse({ status: 401, description: 'Session requise', type: ApiErrorResponseDto })
   @ApiResponse({ status: 404, description: 'Workflow introuvable', type: ApiErrorResponseDto })
+  @ApiResponse({ status: 400, description: 'Workflow invalide, avec une erreur structurée par nœud', type: ApiErrorResponseDto })
   @ApiResponse({ status: 422, description: 'Workflow invalide', type: ApiErrorResponseDto })
   update(@Req() request: AuthenticatedRequest, @Param('id') id: string, @Body() body: WorkflowInputDto) {
     return this.workflows.update(request.auth.user.id, id, body);

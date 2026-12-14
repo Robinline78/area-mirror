@@ -28,7 +28,7 @@ describe('OpenAPI response contract', () => {
     logout: vi.fn(),
   };
   const health = { check: vi.fn() };
-  const workflows = { setEnabled: vi.fn() };
+  const workflows = { create: vi.fn(), list: vi.fn(), setEnabled: vi.fn() };
   const runHistory = { listRuns: vi.fn(), getRun: vi.fn() };
   const serviceCatalog = new ServiceCatalog([echoService, {
     id: 'test_service',
@@ -221,5 +221,34 @@ describe('OpenAPI response contract', () => {
       .expect(200);
     assertContract('/workflows/{id}/runs/{runId}', 'get', detail.status, detail.body);
     expect(detail.body.steps[0]).toMatchObject({ nodeKey: 'reaction', output: { message: 'ok' } });
+  it('serves authenticated workflow routes and documents structured validation errors', async () => {
+    expect(document.paths['/workflows']).toHaveProperty('get');
+    expect(document.paths['/workflows']).toHaveProperty('post');
+    auth.getSessionUser.mockResolvedValue({ id: 'user-id', email: 'a@b.com' });
+    workflows.list.mockResolvedValueOnce([{
+      id: 'workflow-id', name: 'Daily', enabled: false, createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(), nodes: [],
+    }]);
+
+    const listed = await request(app.getHttpServer())
+      .get('/workflows')
+      .set('Authorization', `Bearer ${'c'.repeat(43)}`)
+      .expect(200);
+    assertContract('/workflows', 'get', listed.status, listed.body);
+    expect(workflows.list).toHaveBeenCalledWith('user-id');
+
+    workflows.create.mockRejectedValueOnce(new BadRequestException({
+      message: 'Workflow is invalid',
+      errors: [{ rule: 'unknown_param', nodeKey: 'node_3', message: 'Unknown parameter "x"' }],
+    }));
+    const invalid = await request(app.getHttpServer())
+      .post('/workflows')
+      .set('Authorization', `Bearer ${'c'.repeat(43)}`)
+      .send({ name: 'Daily', nodes: [] })
+      .expect(400);
+    assertContract('/workflows', 'post', invalid.status, invalid.body);
+    expect(invalid.body.errors).toEqual([
+      { rule: 'unknown_param', nodeKey: 'node_3', message: 'Unknown parameter "x"' },
+    ]);
   });
 });
