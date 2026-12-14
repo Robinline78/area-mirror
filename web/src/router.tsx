@@ -15,7 +15,6 @@ export const router = createBrowserRouter([
       { path: '/confirm-email', element: <ConfirmEmailPage /> },
       { path: '/register', element: <RegisterPage /> },
       { path: '/login', element: <LoginPage /> },
-      { path: '/builder', element: <BuilderPage /> },
       { path: '/workflows/new', element: <BuilderPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
