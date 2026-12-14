@@ -44,6 +44,8 @@ déclarées dans `outputs`.
    contenu. N'y mettre que des valeurs sans donnée personnelle : identifiants,
    dates, statuts. Jamais un sujet de mail, un contenu ou une adresse
    ([ADR-0007](ADR/ADR-0007-historique-executions.md)).
+   Pour un paramètre secret, ajouter `sensitive: true` : sa valeur sera masquée
+   dans l'historique des exécutions.
 6. Ajouter la définition à la liste passée au `ServiceCatalog` dans
    [`services.module.ts`](../server/src/services/services.module.ts).
 7. Ajouter des tests de validation, d'exécution et de clés publiées.
@@ -70,3 +72,9 @@ contrat vérifie que le endpoint contient aussi tout nouveau service enregistré
 
 Le catalogue ne fait pas encore le flux OAuth (connexion et rafraîchissement
 du token) ; la planification des polls est faite par les hooks.
+
+Le connecteur Discord (`discord.send_webhook_message`) est un exemple de
+réaction sans OAuth : il envoie un message via une URL de webhook Discord.
+L'URL est un secret; le catalogue la marque comme sensible pour masquer sa
+valeur dans l'historique. Elle reste nécessaire dans les paramètres du workflow
+pour pouvoir envoyer les messages.

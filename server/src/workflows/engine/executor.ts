@@ -40,6 +40,8 @@ export interface ExecutorDeps {
   timeoutMs?: number;
   /** Sorties gardées telles quelles dans l'historique ; les autres sont réduites à leur forme. */
   recordedOutputsOf?: (type: string) => readonly string[];
+  /** Paramètres secrets à masquer dans l'historique d'exécution. */
+  sensitiveParametersOf?: (type: string) => readonly string[];
 }
 
 // Une condition ne publie que son résultat : rien de personnel.
@@ -98,7 +100,13 @@ export async function executeWorkflow(
     await deps.recorder.start({
       nodeKey: node.key,
       nodeType: node.type,
-      input: recordedInput(node.params, context),
+      input: recordedInput(
+        node.params,
+        context,
+        node.kind === 'CONDITION'
+          ? []
+          : (deps.sensitiveParametersOf?.(node.type) ?? []),
+      ),
     });
 
     if (node.kind === 'CONDITION') {

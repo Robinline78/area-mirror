@@ -16,12 +16,29 @@ export interface RecordedInput {
 export function recordedInput(
   params: unknown,
   context: RunContext,
+  sensitiveParams: readonly string[] = [],
 ): RecordedInput {
   const values: Record<string, string> = {};
   for (const path of extractPaths(params)) {
     values[path] = shapeOf(resolvePath(context, path));
   }
-  return { params, values };
+  return { params: redactParams(params, sensitiveParams), values };
+}
+
+function redactParams(params: unknown, sensitiveParams: readonly string[]): unknown {
+  if (
+    typeof params !== 'object' ||
+    params === null ||
+    Array.isArray(params) ||
+    sensitiveParams.length === 0
+  ) {
+    return params;
+  }
+  const redacted = { ...params } as Record<string, unknown>;
+  for (const name of sensitiveParams) {
+    if (name in redacted) redacted[name] = '[redacted]';
+  }
+  return redacted;
 }
 
 export function recordedOutput(
