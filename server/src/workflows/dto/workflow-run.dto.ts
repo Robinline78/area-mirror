@@ -28,6 +28,7 @@ export class RunStepDto {
 
 export class RunDetailDto extends RunSummaryDto {
   @ApiProperty() workflowId!: string;
+  @ApiProperty({ description: 'Nom du workflow au moment de l’exécution' }) workflowName!: string;
   @ApiProperty({ type: [RunStepDto] }) steps!: RunStepDto[];
   @ApiProperty({ description: 'Indique si le détail des nœuds a été supprimé par la politique de rétention' }) stepsPurged!: boolean;
 }

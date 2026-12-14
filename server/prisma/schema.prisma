@@ -18,6 +18,7 @@ model User {
   workflows         Workflow[]
   authSessions      AuthSession[]
   confirmationToken EmailConfirmationToken?
+  workflowRuns      WorkflowRun[]
 
   @@map("users")
 }
@@ -177,19 +178,24 @@ enum RunStatus {
   REJECTED // AI-REVIEW : refusé, distinct d'un échec
 }
 
+// Un run terminé (finishedAt non nul) est figé par un trigger PostgreSQL : voir ADR-0008.
 model WorkflowRun {
-  id         String     @id @default(uuid())
-  workflowId String
-  workflow   Workflow   @relation(fields: [workflowId], references: [id], onDelete: Cascade)
-  eventId    String?
-  event      HookEvent? @relation(fields: [eventId], references: [id], onDelete: SetNull)
-  status     RunStatus  @default(RUNNING)
-  error      String?
-  startedAt  DateTime   @default(now())
-  finishedAt DateTime?
-  steps      RunStep[]
+  id           String     @id @default(uuid())
+  workflowId   String? // null une fois le workflow supprimé : le run reste
+  workflow     Workflow?  @relation(fields: [workflowId], references: [id], onDelete: SetNull)
+  workflowName String // copie au moment du run
+  userId       String // copie : le run reste à son propriétaire même sans workflow
+  user         User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  eventId      String?
+  event        HookEvent? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  status       RunStatus  @default(RUNNING)
+  error        String?
+  startedAt    DateTime   @default(now())
+  finishedAt   DateTime?
+  steps        RunStep[]
 
   @@index([workflowId, startedAt])
+  @@index([userId, startedAt])
   @@map("workflow_runs")
 }
 

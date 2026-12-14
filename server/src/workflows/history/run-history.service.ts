@@ -24,7 +24,8 @@ export interface StepDetail {
 }
 
 export interface RunDetail extends RunSummary {
-  workflowId: string;
+  workflowId: string | null; // null once the workflow is deleted
+  workflowName: string;
   steps: StepDetail[];
   stepsPurged: boolean;
 }
@@ -67,7 +68,7 @@ export class RunHistory {
     now = new Date(),
   ): Promise<RunDetail | null> {
     const run = await this.prisma.workflowRun.findFirst({
-      where: { id: runId, workflow: { userId } },
+      where: { id: runId, userId },
       include: { steps: { orderBy: { startedAt: 'asc' } } },
     });
     if (!run) return null;
@@ -75,6 +76,7 @@ export class RunHistory {
     return {
       id: run.id,
       workflowId: run.workflowId,
+      workflowName: run.workflowName,
       status: run.status,
       error: run.error,
       startedAt: run.startedAt,

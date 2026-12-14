@@ -74,7 +74,7 @@ Les règles de structure (un seul trigger, au plus une condition en fin de `MAIN
 5. **Branche choisie**, dans l'ordre des positions, de la même façon. L'autre branche n'est jamais exécutée.
 6. **Fin.** Le run passe en `SUCCEEDED` ou `FAILED`, avec sa date de fin.
 
-Chaque nœud produit un `run_step` : créé en `RUNNING` avant le nœud, complété après. Il garde les paramètres avant substitution et la **forme** des valeurs (`string(42)`, `number`, `absent`), jamais leur contenu ([ADR-0007](ADR/ADR-0007-historique-executions.md)).
+Chaque nœud produit un `run_step` : créé en `RUNNING` avant le nœud, complété après. Il garde les paramètres avant substitution et la **forme** des valeurs (`string(42)`, `number`, `absent`), jamais leur contenu ([ADR-0007](ADR/ADR-0007-historique-executions.md)). Une fois terminé, un run n'est plus modifiable : un trigger PostgreSQL refuse toute réécriture, et supprimer le workflow garde ses runs ([ADR-0008](ADR/ADR-0008-runs-immuables.md)).
 
 ## Sémantique d'échec
 
@@ -110,3 +110,4 @@ Le run et chaque step ne gardent que le **message** de l'erreur, limité à 500 
 | Condition, key paths, validation | [ADR-0005](ADR/ADR-0005-workflows-condition.md) |
 | Hooks et déduplication | [ADR-0006](ADR/ADR-0006-hooks.md) |
 | Historique et données personnelles | [ADR-0007](ADR/ADR-0007-historique-executions.md) |
+| Runs terminés jamais réécrits | [ADR-0008](ADR/ADR-0008-runs-immuables.md) |

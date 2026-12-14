@@ -77,7 +77,13 @@ function setup(
     workflow: {
       findUnique: vi.fn(async () =>
         options.workflow === undefined
-          ? { id: 'wf_1', userId: 'user_1', enabled: true, nodes }
+          ? {
+              id: 'wf_1',
+              userId: 'user_1',
+              name: 'Daily mail',
+              enabled: true,
+              nodes,
+            }
           : options.workflow,
       ),
     },
@@ -140,11 +146,21 @@ it('does nothing for a disabled or missing workflow', async () => {
 });
 
 it('runs the reactions through the catalog and records the run', async () => {
-  const { service, run, steps } = setup();
+  const { service, prisma, run, steps } = setup();
 
   await expect(service.run('wf_1', { message: 'hi' }, 'event_1')).resolves.toBe(
     'run_1',
   );
+
+  // The run keeps its owner and the workflow name, so it outlives the workflow.
+  expect(prisma.workflowRun.create).toHaveBeenCalledWith({
+    data: {
+      workflowId: 'wf_1',
+      workflowName: 'Daily mail',
+      userId: 'user_1',
+      eventId: 'event_1',
+    },
+  });
 
   expect(run).toMatchObject({ status: 'SUCCEEDED', error: undefined });
   expect(steps.node_2).toMatchObject({

@@ -7,6 +7,8 @@ const t = (iso: string) => new Date(iso);
 const runRow = {
   id: 'run_1',
   workflowId: 'wf_1',
+  workflowName: 'Daily mail',
+  userId: 'user_1',
   status: 'FAILED',
   error: 'node_2: Reconnect your mail account',
   startedAt: t('2026-12-14T10:00:00.000Z'),
@@ -103,11 +105,13 @@ describe('getRun', () => {
 
     expect(prisma.workflowRun.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: 'run_1', workflow: { userId: 'user_1' } },
+        where: { id: 'run_1', userId: 'user_1' },
       }),
     );
     expect(run).toMatchObject({
       id: 'run_1',
+      workflowId: 'wf_1',
+      workflowName: 'Daily mail',
       status: 'FAILED',
       error: 'node_2: Reconnect your mail account',
       durationMs: 2500,
@@ -126,6 +130,20 @@ describe('getRun', () => {
     prisma.workflowRun.findFirst.mockResolvedValue(null);
 
     await expect(history.getRun('user_2', 'run_1')).resolves.toBeNull();
+  });
+
+  it('still returns a run of the user after its workflow was deleted', async () => {
+    const { prisma, history } = setup();
+    prisma.workflowRun.findFirst.mockResolvedValue({
+      ...runRow,
+      workflowId: null,
+    });
+
+    await expect(history.getRun('user_1', 'run_1')).resolves.toMatchObject({
+      id: 'run_1',
+      workflowId: null,
+      workflowName: 'Daily mail',
+    });
   });
 
   it('says when the detail of the nodes was purged by the retention policy', async () => {

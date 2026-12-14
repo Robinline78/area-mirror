@@ -30,7 +30,12 @@ export class ExecutorService {
     if (!workflow?.enabled) return null;
 
     const run = await this.prisma.workflowRun.create({
-      data: { workflowId, eventId },
+      data: {
+        workflowId,
+        workflowName: workflow.name,
+        userId: workflow.userId,
+        eventId,
+      },
     });
 
     let result: RunResult;

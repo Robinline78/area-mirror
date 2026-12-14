@@ -206,7 +206,7 @@ describe('OpenAPI response contract', () => {
     assertContract('/workflows/{id}/runs', 'get', runs.status, runs.body);
 
     runHistory.getRun.mockResolvedValueOnce({
-      workflowId: 'workflow-id', id: 'run-id', status: 'FAILED', error: null,
+      workflowId: 'workflow-id', workflowName: 'Daily mail', id: 'run-id', status: 'FAILED', error: null,
       startedAt: '2026-12-13T10:00:00.000Z', finishedAt: '2026-12-13T10:00:01.000Z', durationMs: 1000,
       stepsPurged: false,
       steps: [{
