@@ -9,6 +9,12 @@ export type HealthResponseDto = {
     database: string;
 };
 
+export type ValidationIssueDto = {
+    rule: string;
+    nodeKey?: string;
+    message: string;
+};
+
 export type ApiErrorResponseDto = {
     /**
      * HTTP status code
@@ -16,6 +22,7 @@ export type ApiErrorResponseDto = {
     statusCode: number;
     code: string;
     message: string;
+    errors?: Array<ValidationIssueDto>;
     timestamp: string;
     path: string;
 };
@@ -105,6 +112,32 @@ export type AboutResponseDto = {
      */
     schemaVersion: string;
     services: Array<AboutServiceDto>;
+};
+
+export type WorkflowNodeDto = {
+    key: string;
+    kind: 'TRIGGER' | 'REACTION' | 'CONDITION';
+    type: string;
+    branch: 'MAIN' | 'THEN' | 'ELSE';
+    position: number;
+    params: {
+        [key: string]: unknown;
+    };
+};
+
+export type WorkflowInputDto = {
+    name: string;
+    enabled?: boolean;
+    nodes: Array<WorkflowNodeDto>;
+};
+
+export type WorkflowResponseDto = {
+    name: string;
+    enabled?: boolean;
+    nodes: Array<WorkflowNodeDto>;
+    id: string;
+    createdAt: string;
+    updatedAt: string;
 };
 
 export type RegisterDtoWritable = {
@@ -298,3 +331,141 @@ export type AboutControllerGetAboutResponses = {
 };
 
 export type AboutControllerGetAboutResponse = AboutControllerGetAboutResponses[keyof AboutControllerGetAboutResponses];
+
+export type WorkflowsControllerListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/workflows';
+};
+
+export type WorkflowsControllerListResponses = {
+    200: Array<WorkflowResponseDto>;
+};
+
+export type WorkflowsControllerListResponse = WorkflowsControllerListResponses[keyof WorkflowsControllerListResponses];
+
+export type WorkflowsControllerCreateData = {
+    body: WorkflowInputDto;
+    path?: never;
+    query?: never;
+    url: '/workflows';
+};
+
+export type WorkflowsControllerCreateErrors = {
+    /**
+     * Workflow invalide, avec une erreur structurée par nœud
+     */
+    400: ApiErrorResponseDto;
+    /**
+     * Session requise
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Workflow invalide
+     */
+    422: ApiErrorResponseDto;
+};
+
+export type WorkflowsControllerCreateError = WorkflowsControllerCreateErrors[keyof WorkflowsControllerCreateErrors];
+
+export type WorkflowsControllerCreateResponses = {
+    201: WorkflowResponseDto;
+};
+
+export type WorkflowsControllerCreateResponse = WorkflowsControllerCreateResponses[keyof WorkflowsControllerCreateResponses];
+
+export type WorkflowsControllerRemoveData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/workflows/{id}';
+};
+
+export type WorkflowsControllerRemoveErrors = {
+    /**
+     * Session requise
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Workflow introuvable
+     */
+    404: ApiErrorResponseDto;
+};
+
+export type WorkflowsControllerRemoveError = WorkflowsControllerRemoveErrors[keyof WorkflowsControllerRemoveErrors];
+
+export type WorkflowsControllerRemoveResponses = {
+    /**
+     * Workflow supprimé
+     */
+    204: void;
+};
+
+export type WorkflowsControllerRemoveResponse = WorkflowsControllerRemoveResponses[keyof WorkflowsControllerRemoveResponses];
+
+export type WorkflowsControllerGetData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/workflows/{id}';
+};
+
+export type WorkflowsControllerGetErrors = {
+    /**
+     * Session requise
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Workflow introuvable
+     */
+    404: ApiErrorResponseDto;
+};
+
+export type WorkflowsControllerGetError = WorkflowsControllerGetErrors[keyof WorkflowsControllerGetErrors];
+
+export type WorkflowsControllerGetResponses = {
+    200: WorkflowResponseDto;
+};
+
+export type WorkflowsControllerGetResponse = WorkflowsControllerGetResponses[keyof WorkflowsControllerGetResponses];
+
+export type WorkflowsControllerUpdateData = {
+    body: WorkflowInputDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/workflows/{id}';
+};
+
+export type WorkflowsControllerUpdateErrors = {
+    /**
+     * Workflow invalide, avec une erreur structurée par nœud
+     */
+    400: ApiErrorResponseDto;
+    /**
+     * Session requise
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Workflow introuvable
+     */
+    404: ApiErrorResponseDto;
+    /**
+     * Workflow invalide
+     */
+    422: ApiErrorResponseDto;
+};
+
+export type WorkflowsControllerUpdateError = WorkflowsControllerUpdateErrors[keyof WorkflowsControllerUpdateErrors];
+
+export type WorkflowsControllerUpdateResponses = {
+    200: WorkflowResponseDto;
+};
+
+export type WorkflowsControllerUpdateResponse = WorkflowsControllerUpdateResponses[keyof WorkflowsControllerUpdateResponses];

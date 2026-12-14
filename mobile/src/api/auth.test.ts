@@ -1,4 +1,4 @@
-import { login, register } from './auth';
+import { checkSession, login, logout, register } from './auth';
 
 // Simule une réponse du serveur.
 function respond(status: number, body: unknown) {
@@ -93,5 +93,42 @@ describe('register', () => {
       ok: false,
       error: 'server-error',
     });
+  });
+});
+
+describe('checkSession', () => {
+  test('200 : session valide, renvoie l\'email', async () => {
+    respond(200, { user: { id: 'u1', email: 'a@b.fr' } });
+    await expect(checkSession('http://host', 'abc')).resolves.toEqual({ ok: true, email: 'a@b.fr' });
+    expect(sentRequest().url).toBe('http://host/auth/me');
+    expect(sentRequest().headers.get('Authorization')).toBe('Bearer abc');
+  });
+
+  test('401 : token expiré ou annulé', async () => {
+    respond(401, { statusCode: 401, code: 'UNAUTHORIZED', message: 'Unauthorized' });
+    await expect(checkSession('http://host', 'abc')).resolves.toEqual({ ok: false, error: 'expired' });
+  });
+
+  test('pas de réponse : serveur injoignable', async () => {
+    noResponse();
+    await expect(checkSession('http://host', 'abc')).resolves.toEqual({
+      ok: false,
+      error: 'unreachable',
+    });
+  });
+});
+
+describe('logout', () => {
+  test('envoie le token au serveur pour annuler la session', async () => {
+    globalThis.fetch = jest.fn(async () => new Response(null, { status: 204 }));
+    await logout('http://host', 'abc');
+    expect(sentRequest().url).toBe('http://host/auth/logout');
+    expect(sentRequest().method).toBe('POST');
+    expect(sentRequest().headers.get('Authorization')).toBe('Bearer abc');
+  });
+
+  test('pas de réponse : ne lève pas d\'erreur', async () => {
+    noResponse();
+    await expect(logout('http://host', 'abc')).resolves.toBeUndefined();
   });
 });

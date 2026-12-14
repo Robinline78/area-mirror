@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AboutControllerGetAboutData, AboutControllerGetAboutResponses, AuthControllerConfirmEmailData, AuthControllerConfirmEmailErrors, AuthControllerConfirmEmailResponses, AuthControllerLoginData, AuthControllerLoginErrors, AuthControllerLoginResponses, AuthControllerLogoutData, AuthControllerLogoutErrors, AuthControllerLogoutResponses, AuthControllerMeData, AuthControllerMeErrors, AuthControllerMeResponses, AuthControllerRegisterData, AuthControllerRegisterErrors, AuthControllerRegisterResponses, HealthControllerCheckData, HealthControllerCheckErrors, HealthControllerCheckResponses } from './types.gen';
+import type { AboutControllerGetAboutData, AboutControllerGetAboutResponses, AuthControllerConfirmEmailData, AuthControllerConfirmEmailErrors, AuthControllerConfirmEmailResponses, AuthControllerLoginData, AuthControllerLoginErrors, AuthControllerLoginResponses, AuthControllerLogoutData, AuthControllerLogoutErrors, AuthControllerLogoutResponses, AuthControllerMeData, AuthControllerMeErrors, AuthControllerMeResponses, AuthControllerRegisterData, AuthControllerRegisterErrors, AuthControllerRegisterResponses, HealthControllerCheckData, HealthControllerCheckErrors, HealthControllerCheckResponses, WorkflowsControllerCreateData, WorkflowsControllerCreateErrors, WorkflowsControllerCreateResponses, WorkflowsControllerGetData, WorkflowsControllerGetErrors, WorkflowsControllerGetResponses, WorkflowsControllerListData, WorkflowsControllerListResponses, WorkflowsControllerRemoveData, WorkflowsControllerRemoveErrors, WorkflowsControllerRemoveResponses, WorkflowsControllerUpdateData, WorkflowsControllerUpdateErrors, WorkflowsControllerUpdateResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -81,3 +81,56 @@ export const authControllerLogout = <ThrowOnError extends boolean = false>(optio
  * Découvrir les services, actions et réactions disponibles
  */
 export const aboutControllerGetAbout = <ThrowOnError extends boolean = false>(options?: Options<AboutControllerGetAboutData, ThrowOnError>): RequestResult<AboutControllerGetAboutResponses, unknown, ThrowOnError> => (options?.client ?? client).get<AboutControllerGetAboutResponses, unknown, ThrowOnError>({ url: '/about.json', ...options });
+
+/**
+ * Lister les workflows du compte courant
+ */
+export const workflowsControllerList = <ThrowOnError extends boolean = false>(options?: Options<WorkflowsControllerListData, ThrowOnError>): RequestResult<WorkflowsControllerListResponses, unknown, ThrowOnError> => (options?.client ?? client).get<WorkflowsControllerListResponses, unknown, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/workflows',
+    ...options
+});
+
+/**
+ * Créer un workflow après validation de sa structure
+ */
+export const workflowsControllerCreate = <ThrowOnError extends boolean = false>(options: Options<WorkflowsControllerCreateData, ThrowOnError>): RequestResult<WorkflowsControllerCreateResponses, WorkflowsControllerCreateErrors, ThrowOnError> => (options.client ?? client).post<WorkflowsControllerCreateResponses, WorkflowsControllerCreateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/workflows',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Supprimer un workflow du compte courant
+ */
+export const workflowsControllerRemove = <ThrowOnError extends boolean = false>(options: Options<WorkflowsControllerRemoveData, ThrowOnError>): RequestResult<WorkflowsControllerRemoveResponses, WorkflowsControllerRemoveErrors, ThrowOnError> => (options.client ?? client).delete<WorkflowsControllerRemoveResponses, WorkflowsControllerRemoveErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/workflows/{id}',
+    ...options
+});
+
+/**
+ * Lire un workflow du compte courant
+ */
+export const workflowsControllerGet = <ThrowOnError extends boolean = false>(options: Options<WorkflowsControllerGetData, ThrowOnError>): RequestResult<WorkflowsControllerGetResponses, WorkflowsControllerGetErrors, ThrowOnError> => (options.client ?? client).get<WorkflowsControllerGetResponses, WorkflowsControllerGetErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/workflows/{id}',
+    ...options
+});
+
+/**
+ * Remplacer un workflow après validation de sa structure
+ */
+export const workflowsControllerUpdate = <ThrowOnError extends boolean = false>(options: Options<WorkflowsControllerUpdateData, ThrowOnError>): RequestResult<WorkflowsControllerUpdateResponses, WorkflowsControllerUpdateErrors, ThrowOnError> => (options.client ?? client).put<WorkflowsControllerUpdateResponses, WorkflowsControllerUpdateErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/workflows/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});

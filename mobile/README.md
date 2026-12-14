@@ -72,11 +72,12 @@ Sans session, l'app ouvre l'écran de connexion. Le parcours :
 3. « Se connecter » : `POST /auth/login` renvoie un token de session, rangé dans
    `expo-secure-store` (chiffré par le Keystore Android). L'app reste connectée après un
    redémarrage.
-4. « Se déconnecter » efface le token du téléphone.
-
-Limites actuelles : le serveur n'a pas encore de route de déconnexion (#37), donc la session reste
-valable côté serveur jusqu'à son expiration (7 jours). Un token expiré n'est pas encore détecté
-au démarrage : il le sera au premier appel qui renverra 401.
+4. À chaque ouverture de l'accueil, `GET /auth/me` vérifie que le token est encore valable et
+   affiche l'email du compte. Si le serveur répond 401 (token expiré après 7 jours, ou annulé),
+   l'app efface le token et revient à la connexion. Si le serveur ne répond pas, l'app reste
+   connectée.
+5. « Se déconnecter » : `POST /auth/logout` annule la session sur le serveur, puis l'app efface
+   le token du téléphone. Si le serveur ne répond pas, le token est effacé quand même.
 
 ## Construire l'APK
 
