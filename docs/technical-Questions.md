@@ -39,10 +39,11 @@ Voir la section 2 de ce document.
 ### Kylian Gicquel
 
 **Question technique :**\
-À définir.
+Où le client web doit-il garder la session de l'utilisateur, et comment la
+connexion OIDC doit-elle la lui transmettre ?
 
 **Réponse préparée :**\
-À compléter.
+Voir la section 5 de ce document.
 
 ### Gabriel Witkiewicz
 
@@ -556,3 +557,79 @@ Reste à faire :
   n'apparaît nulle part dans `run_steps` ;
 - un dump de la table `run_steps`, pour montrer ce qu'un attaquant y
   trouverait.
+
+
+## 5. Défense technique --- Kylian Gicquel
+
+### Question
+
+**Où le client web doit-il garder la session de l'utilisateur, et comment
+la connexion OIDC doit-elle la lui transmettre ?**
+
+### 5.1. Le problème
+
+- A a connexion, le serveur renvoie un jeton de session opaque (`sessionToken`), valable 7 jours. Recuperer ce jeton signifierait se faire passer pour l'utilisateur : créer, modifier ou supprimer ses workflows.
+
+- Le navigateur offre plusieurs endroits pour le garder : la mémoire de la
+  page, `sessionStorage`, `localStorage` ou un cookie `HttpOnly`. Chacun
+  protège contre une attaque différente.
+
+- La connexion OIDC : après la connexion chez le fournisseur, le navigateur revient sur notre site, et il faut transmettre la session au web à ce moment-là.
+
+### 5.2. Importance
+
+Deux attaques possible pour la session : 
+
+- **XSS** : un script injecté dans la page lit `sessionStorage` ou
+  `localStorage`, vole le jeton et l'utilise depuis ailleurs
+
+- **CSRF** : avec un cookie, le navigateur l'envoie tout seul. Un autre site
+  peut alors déclencher une requête au nom de l'utilisateur.
+
+Aucune solution ne protége des deux a la fois il faut faire un choix et ajouter les bonnes protections.
+
+### 5.3. Les solutions possibles
+
+| Où garder le jeton | Avantage | Problème |
+|---|---|---|
+| Mémoire de la page | Rien n'est écrit dans le navigateur | Perdu à chaque rechargement : il faut se reconnecter à chaque F5 |
+| `sessionStorage` (aujourd'hui) | Survit au rechargement, effacé à la fermeture de l'onglet | Lisible par tout script de la page (XSS), pas partagé entre onglets |
+| `localStorage` | Reste connecté même après fermeture | Lisible par tout script, reste sur un ordinateur partagé |
+| Cookie `HttpOnly`, `SameSite=Lax` (ADR-0003) | Aucun script ne peut le lire | Envoyé tout seul (CSRF), demande des changements serveur, et le mobile garde son Bearer |
+
+### 5.4. Le choix
+
+**Pour le MVP : `sessionStorage` + Bearer.**
+
+- Seule transport que le serveur accepte aujourd'hui.
+
+- `sessionStorage` plutôt que `localStorage` : la session ne reste pas sur un ordinateur partagé après la fermeture de l'onglet.
+
+- La déconnexion appelle `POST /auth/logout`. Le serveur révoque la session tout de suite
+
+- Contre le XSS : React affiche les textes sans les interpréter. le jeton n'est jamais écrit dans les logs.
+
+### 5.5. Ce que le projet a déjà montré
+
+- La révocation marche : `GET /auth/me` répond 200 avec le jeton, puis 401 « Session is invalid or expired » après la déconnexion.
+
+- POST /auth/login` répond en JSON. Le web s'est adapté, et l'écart est noté ici.
+
+- Une session expirée ou révoquée affiche « Session expired: log in again. »
+  dans le builder et dans « Mes workflows ».
+
+### 5.6. Les limites
+
+**Passer au cookie** : le serveur (Alexis) doit poser le cookie, accepter le cookie pour le web et le Bearer pour le mobile, et vérifier l'origine. À tester : un autre site ne peut pas créer un workflof
+
+**L'OIDC** : utiliser PKCE et `state`, et ne jamais mettre le jeton dans l'URL, car il finirait dans l'historique et dans les logs.
+
+**Le 401** : le web affiche le message mais garde l'ancien jeton. Il devrait déconnecter l'utilisateur et l'envoyer vers la page de connexion.
+
+**Le lien avec SEC-AUTH** (Alexis) : les protections des callbacks et la limite d'essais touchent la même partie.
+
+### 5.7. Démo possible
+
+- Dans les outils du navigateur, `sessionStorage` contient le jeton, et `sessionStorage.getItem('area.session')` le lit. C'est le risque XSS, en vrai.
+
+- La révocation : copier le jeton, se déconnecter, puis le réutiliser avec `curl` sur `/auth/me` donne 401.
