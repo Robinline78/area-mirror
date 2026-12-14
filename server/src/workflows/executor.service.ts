@@ -45,6 +45,7 @@ export class ExecutorService {
           this.runReaction(workflow.userId, type, params, signal),
         recorder: this.recorderFor(run.id),
         recordedOutputsOf: (type) => this.catalog.recordedOutputsOf(type),
+        sensitiveParametersOf: (type) => this.catalog.sensitiveParametersOf(type),
       });
     } catch {
       result = {

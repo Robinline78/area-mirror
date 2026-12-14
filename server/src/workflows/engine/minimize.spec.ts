@@ -39,6 +39,17 @@ describe('recordedInput', () => {
     const recorded = recordedInput({ body: '{{ trigger.sender }}' }, context);
     expect(JSON.stringify(recorded)).not.toContain('alice');
   });
+
+  it('redacts sensitive parameters while preserving other parameters', () => {
+    expect(recordedInput(
+      { webhookUrl: 'https://discord.com/api/webhooks/1/secret', content: 'hello' },
+      {},
+      ['webhookUrl'],
+    )).toEqual({
+      params: { webhookUrl: '[redacted]', content: 'hello' },
+      values: {},
+    });
+  });
 });
 
 describe('recordedOutput', () => {

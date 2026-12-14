@@ -37,9 +37,11 @@ describe('discordService', () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           content: 'Hello from AREA',
+          allowed_mentions: { parse: [] },
           username: 'AREA Bot',
         }),
         signal: controller.signal,
+        redirect: 'error',
       });
       expect(result).toEqual({
         status: 204,
@@ -61,7 +63,10 @@ describe('discordService', () => {
       expect(fetchMock).toHaveBeenCalledWith(
         VALID_WEBHOOK,
         expect.objectContaining({
-          body: JSON.stringify({ content: 'Ping' }),
+          body: JSON.stringify({
+            content: 'Ping',
+            allowed_mentions: { parse: [] },
+          }),
         }),
       );
     });
@@ -96,6 +101,7 @@ describe('discordService', () => {
       'https://discord.com/api/users/@me',
       'https://discord.com/api/webhooks/not-numeric/abc',
       'https://discord.com/api/webhooks/123/',
+      'https://discord.com:8443/api/webhooks/123/abc',
     ])('rejects invalid or unsafe webhook URL %j', async (webhookUrl) => {
       const fetchMock = vi.fn<typeof fetch>();
 
@@ -163,6 +169,20 @@ describe('discordService', () => {
       expect(caught?.message).toBe('Discord webhook failed with status 404');
       expect(caught?.message).not.toContain('secret-token-value');
     });
+
+    it('hides the webhook URL when the network request fails', async () => {
+      const fetchMock = vi.fn<typeof fetch>(async () => {
+        throw new Error(`Network failure for ${VALID_WEBHOOK}`);
+      });
+
+      await expect(
+        sendWebhookMessage(
+          { webhookUrl: VALID_WEBHOOK, content: 'Hi' },
+          { signal: new AbortController().signal },
+          fetchMock,
+        ),
+      ).rejects.toThrow('Discord webhook request failed');
+    });
   });
 
   describe('catalog and workflow integration', () => {
@@ -176,6 +196,9 @@ describe('discordService', () => {
         id: 'discord',
         auth: 'none',
       });
+      expect(catalog.sensitiveParametersOf('discord.send_webhook_message')).toEqual([
+        'webhookUrl',
+      ]);
       expect(catalog.describe()).toContainEqual(
         expect.objectContaining({
           id: 'discord',
@@ -233,6 +256,7 @@ describe('discordService', () => {
           runReaction: (type, params, signal) =>
             catalog.runReaction(type, params, { signal }),
           recordedOutputsOf: (type) => catalog.recordedOutputsOf(type),
+          sensitiveParametersOf: (type) => catalog.sensitiveParametersOf(type),
           recorder: {
             start: async (step) => {
               recorded.push(step);
@@ -255,6 +279,19 @@ describe('discordService', () => {
           },
         }),
       );
+      expect(recorded).toContainEqual(
+        expect.objectContaining({
+          nodeKey: 'notify',
+          input: {
+            params: {
+              webhookUrl: '[redacted]',
+              content: 'Daily check at {{ trigger.time }}',
+            },
+            values: { 'trigger.time': 'string(5)' },
+          },
+        }),
+      );
+      expect(JSON.stringify(recorded)).not.toContain('secret-token-value');
     });
   });
 });

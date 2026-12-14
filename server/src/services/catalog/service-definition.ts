@@ -5,6 +5,8 @@ export interface ServiceParameter {
   type: ParameterType;
   required?: boolean;
   description?: string;
+  /** Redact configured values from workflow run history (for secrets such as webhook URLs). */
+  sensitive?: boolean;
 }
 
 /** What actions and reactions both declare. */

@@ -30,6 +30,7 @@ export const discordService: ServiceDefinition = {
           name: 'webhookUrl',
           type: 'string',
           required: true,
+          sensitive: true,
           description:
             'Discord webhook URL (https://discord.com/api/webhooks/...)',
         },
@@ -61,17 +62,27 @@ export async function sendWebhookMessage(
   const content = parseContent(params.content);
   const username = parseUsername(params.username);
 
-  const payload: { content: string; username?: string } = { content };
+  const payload: {
+    content: string;
+    allowed_mentions: { parse: string[] };
+    username?: string;
+  } = { content, allowed_mentions: { parse: [] } };
   if (username !== undefined) {
     payload.username = username;
   }
 
-  const response = await fetchFn(url.toString(), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-    signal: context.signal,
-  });
+  let response: Response;
+  try {
+    response = await fetchFn(url.toString(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: context.signal,
+      redirect: 'error',
+    });
+  } catch {
+    throw new Error('Discord webhook request failed');
+  }
 
   if (!response.ok) {
     throw new Error(`Discord webhook failed with status ${response.status}`);
@@ -93,7 +104,7 @@ function parseDiscordWebhookUrl(value: unknown): URL {
   } catch {
     throw new Error('webhookUrl must be a valid URL');
   }
-  if (url.protocol !== 'https:' || url.username || url.password) {
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) {
     throw new Error('webhookUrl must be an HTTPS Discord webhook URL');
   }
   if (

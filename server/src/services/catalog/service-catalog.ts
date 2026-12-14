@@ -75,6 +75,12 @@ export class ServiceCatalog {
     return this.nodes.get(type)?.definition.parameters;
   }
 
+  sensitiveParametersOf(type: string): readonly string[] {
+    return (this.nodes.get(type)?.definition.parameters ?? [])
+      .filter((parameter) => parameter.sensitive)
+      .map((parameter) => parameter.name);
+  }
+
   serviceOf(type: string): { id: string; auth: ServiceAuth } | undefined {
     const service = this.nodes.get(type)?.service;
     return service && { id: service.id, auth: service.auth };
