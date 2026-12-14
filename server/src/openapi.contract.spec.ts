@@ -221,6 +221,8 @@ describe('OpenAPI response contract', () => {
       .expect(200);
     assertContract('/workflows/{id}/runs/{runId}', 'get', detail.status, detail.body);
     expect(detail.body.steps[0]).toMatchObject({ nodeKey: 'reaction', output: { message: 'ok' } });
+  });
+
   it('serves authenticated workflow routes and documents structured validation errors', async () => {
     expect(document.paths['/workflows']).toHaveProperty('get');
     expect(document.paths['/workflows']).toHaveProperty('post');
