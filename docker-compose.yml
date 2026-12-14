@@ -1,0 +1,54 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: area
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copier .env.example vers .env}
+      POSTGRES_DB: area
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U area -d area"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  server:
+    build: ./server
+    environment:
+      DATABASE_URL: postgresql://area:${POSTGRES_PASSWORD}@db:5432/area
+      NODE_ENV: ${NODE_ENV:-development}
+      WEB_APP_URL: ${WEB_APP_URL:-http://localhost:8080}
+      SMTP_ENABLED: ${SMTP_ENABLED:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      HOOK_POLL_INTERVAL_MS: ${HOOK_POLL_INTERVAL_MS:-30000}
+      RUN_RETENTION_DAYS: ${RUN_RETENTION_DAYS:-7}
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_API_URL: ${API_URL:-http://localhost:3000}
+    ports:
+      - "8080:80"
+    depends_on:
+      - server
+
+  # Construit l'APK Android puis s'arrête : le fichier arrive dans apk/area.apk.
+  # Le premier build est long, les suivants réutilisent le cache.
+  mobile:
+    build: ./mobile
+    volumes:
+      - ./apk:/apk
+      - gradle-cache:/root/.gradle
+
+volumes:
+  db-data:
+  gradle-cache:

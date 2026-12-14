@@ -1,0 +1,51 @@
+# POC-6 : PostgreSQL, SQLite et MongoDB sur le même protocole
+Date (UTC)     : 2026-11-30 15:45:55
+Machine        : Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41, 6 CPU, 27 Go RAM
+Python         : 3.12.16, psycopg 3.3.9
+PostgreSQL     : 18.7
+
+SQLite : 3.46.1 ; MongoDB : 8.3.17 (instance seule) ; pymongo 4.20.2
+
+## PostgreSQL
+[OK] A. 10 × 100 événements identiques : un seul gagnant, 100 lignes : gagnants min 1 max 1, lignes 100, erreurs 0
+[OK] B. Débit avec 10 processus : 11929 tentatives/s : lignes 5000/5000, insérés 5000, erreurs 0
+
+## SQLite
+[OK] A. 10 × 100 événements identiques : un seul gagnant, 100 lignes : gagnants min 1 max 1, lignes 100, erreurs 0
+[OK] B. Débit avec 10 processus : 2183 tentatives/s : lignes 5000/5000, insérés 5000, erreurs 0
+
+## MongoDB
+[OK] A. 10 × 100 événements identiques : un seul gagnant, 100 lignes : gagnants min 1 max 1, lignes 100, erreurs 0
+[OK] B. Débit avec 10 processus : 34171 tentatives/s : lignes 5000/5000, insérés 5000, erreurs 0
+
+## MongoDB j:true
+[OK] A. 10 × 100 événements identiques : un seul gagnant, 100 lignes : gagnants min 1 max 1, lignes 100, erreurs 0
+[OK] B. Débit avec 10 processus : 5641 tentatives/s : lignes 5000/5000, insérés 5000, erreurs 0
+
+## C. Intégrité référentielle : workflow d'un utilisateur inexistant
+   PostgreSQL (REFERENCES users)                : refusé (ForeignKeyViolation)
+   SQLite, réglage par défaut                    : accepté
+   SQLite, PRAGMA foreign_keys = ON (par connexion) : refusé (FOREIGN KEY constraint failed)
+   MongoDB (pas de notion de clé étrangère)      : accepté
+   Note SQLite : un PRAGMA foreign_keys exécuté dans une transaction ouverte est ignoré sans erreur.
+   La première version de ce POC est tombée dans ce piège (module sqlite3 en mode transactionnel
+   par défaut) : l'orphelin était accepté malgré le PRAGMA.
+[OK] PostgreSQL refuse l'orphelin sans configuration particulière
+[OK] SQLite le refuse seulement avec PRAGMA foreign_keys = ON
+[OK] MongoDB l'accepte : l'intégrité est à la charge du code
+
+## D. Transaction multi-documents MongoDB sur une instance seule
+   Refusée : Transaction numbers are only allowed on a replica set member or mongos (code 20)
+   Il faut lancer MongoDB en replica set, même pour un seul nœud, pour enregistrer
+   un workflow et ses nœuds de façon atomique.
+
+## Synthèse
+   moteur         | dédup. correcte | tentatives/s (10 proc.) | erreurs
+   PostgreSQL     |             oui |                   11929 | 0
+   SQLite         |             oui |                    2183 | 0
+   MongoDB        |             oui |                   34171 | 0
+   MongoDB j:true |             oui |                    5641 | 0
+   MongoDB sans j:true acquitte avant l'écriture du journal (jusqu'à ~100 ms de données perdues
+   en cas d'arrêt brutal) ; PostgreSQL et SQLite synchronisent à chaque commit.
+
+Bilan : tous les contrôles passent

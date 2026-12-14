@@ -1,0 +1,26 @@
+# POC-3 : file de travaux avec SKIP LOCKED
+Date (UTC)     : 2026-11-30 15:45:33
+Machine        : Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41, 6 CPU, 27 Go RAM
+Python         : 3.12.16, psycopg 3.3.9
+PostgreSQL     : 18.7
+
+## A. 2000 travaux, effet simulé de 2 ms
+   workers |    durée | travaux/s | prise méd. |  prise p95 | répartition
+         1 |    9.59s |       209 |    0.19 ms |    0.33 ms | 2000
+[OK] 1 worker(s) : aucun effet en double, aucun travail perdu : doublons 0, effets distincts 2000/2000, non terminés 0
+         4 |    2.60s |       769 |    0.18 ms |    0.29 ms | 501/499/501/499
+[OK] 4 worker(s) : aucun effet en double, aucun travail perdu : doublons 0, effets distincts 2000/2000, non terminés 0
+         8 |    1.40s |      1432 |    0.18 ms |    0.26 ms | 251/250/251/250/249/249/249/251
+[OK] 8 worker(s) : aucun effet en double, aucun travail perdu : doublons 0, effets distincts 2000/2000, non terminés 0
+
+## B. Worker tué en plein traitement
+   Le worker « crasher » a pris le travail 1, exécuté l'effet, puis s'est arrêté (code de sortie 1).
+   Verrou libéré par PostgreSQL 2.23 ms après la mort du processus.
+   Travail 1 : statut final « done », tentatives validées 1, effets journalisés par crasher, w1
+[OK] Le travail interrompu est repris et terminé
+[OK] Aucun travail perdu (200/200 terminés)
+[OK] Seul le travail interrompu a un effet rejoué : 1 travail(s) avec effet en double
+   Conséquence : la file assure « au moins une fois ». Une réaction à effet de bord doit donc
+   être idempotente (clé d'idempotence), ce qui est précisément l'objet d'ENG-RETRY.
+
+Bilan : tous les contrôles passent

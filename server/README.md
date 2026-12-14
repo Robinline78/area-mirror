@@ -1,0 +1,58 @@
+# AREA API
+
+API NestJS avec PostgreSQL et Prisma.
+
+La documentation interactive Swagger UI est disponible sur `/docs` et le
+contrat OpenAPI JSON sur `/openapi.json`.
+
+## Démarrage
+
+1. Copier `.env.example` vers `.env`, puis renseigner `DATABASE_URL`.
+   En local, garder `SMTP_ENABLED=false` : l'API renvoie un lien de
+   confirmation à ouvrir dans le navigateur, sans envoyer de courriel. Pour
+   envoyer les courriels avec Gmail, mettre `SMTP_ENABLED=true`, renseigner
+   `SMTP_USER` avec l'adresse Gmail complète et `SMTP_PASSWORD` avec un mot
+   de passe d'application Google. `EMAIL_FROM` peut rester vide (il reprend
+   `SMTP_USER`) ou être défini à cette même adresse.
+2. Depuis `server/`, installer les dépendances et appliquer les migrations :
+
+   ```sh
+   npm install
+   npx prisma migrate deploy
+   npm run start:dev
+   ```
+
+Le serveur écoute sur le port `3000` (ou `PORT`).
+
+## Routes
+
+- `GET /health` vérifie l'accès à PostgreSQL. Répond `200` si l'API et la base
+  sont disponibles, `503` sinon.
+- `POST /auth/register` accepte `{"email":"...","password":"..."}` et
+  demande la confirmation du compte. Le mot de passe doit contenir entre 12 et
+  128 caractères. Avec Gmail SMTP activé, un email contenant un lien est envoyé ;
+  sinon, un lien local est retourné dans `confirmationUrl`.
+- `POST /auth/confirm-email` accepte `{"token":"..."}`. Le code expire après
+  24 heures et ne peut être utilisé qu'une fois.
+- `POST /auth/login` accepte `{"email":"...","password":"..."}` et renvoie
+  un jeton de session opaque à envoyer comme Bearer, valable au plus sept jours.
+  Un compte non confirmé ne peut pas se connecter. Le jeton de session n'est pas
+  un JWT et sa seule empreinte est conservée en base.
+- `GET /auth/me` est une route protégée : elle renvoie le compte courant si le
+  Bearer est valide, sinon `401`.
+- `POST /auth/logout` révoque le Bearer courant ; toute requête protégée faite
+  ensuite avec ce jeton est refusée.
+
+Les mots de passe sont hachés avec scrypt et un sel aléatoire. Les codes de
+confirmation ne sont stockés qu'en SHA-256 ; ils ne sont ni des mots de passe ni
+des jetons de session.
+
+Exemple de parcours local : ouvrir `confirmationUrl` dans la réponse de
+l'inscription, cliquer sur « Confirmer mon email », puis se connecter sur
+`/auth/login`.
+
+Pour Gmail, activez la validation en deux étapes sur le compte puis créez un
+mot de passe d'application dans les paramètres de sécurité Google. Gmail SMTP
+ne nécessite pas de domaine personnalisé pour le développement. Un compte
+Gmail personnel a toutefois des limites d'envoi et convient au développement,
+pas à un service de production à fort volume.

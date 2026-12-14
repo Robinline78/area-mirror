@@ -1,0 +1,3 @@
+# Dossier où Docker Compose dépose l'APK (apk/area.apk). Seul ce fichier est versionné.
+*
+!.gitignore

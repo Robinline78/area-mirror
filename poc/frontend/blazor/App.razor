@@ -1,0 +1,81 @@
+@using System.Text.RegularExpressions
+@using Blazor.Diagrams
+@using Blazor.Diagrams.Components
+@using Blazor.Diagrams.Core.Geometry
+@using Blazor.Diagrams.Core.Models
+
+<main style="font-family: sans-serif; padding: 16px; max-width: 900px">
+    <h1>PoC frontend</h1>
+
+    <div style="height: 450px; border: 1px solid #767676">
+        <CascadingValue Value="diagram" IsFixed="true">
+            <DiagramCanvas />
+        </CascadingValue>
+    </div>
+
+    <h2><label for="message">Message envoyé par node_3</label></h2>
+    <input id="message" @bind="message" @bind:event="oninput" style="width: 100%" />
+
+    <p>Références autorisées : @string.Join(", ", allowed)</p>
+    <p role="status">@(refused.Count > 0 ? $"Refusé : {string.Join(", ", refused)}" : "Toutes les références sont valides.")</p>
+    @if (refused.Count == 0)
+    {
+        <p>Aperçu : @preview</p>
+    }
+</main>
+
+@code {
+    // workflow exemple : mail facture = 4 réactions else 1
+    static readonly (string Id, int X, int Y, string Label)[] nodes =
+    [
+        ("trigger", 200, 0, "trigger · Gmail : nouveau mail"),
+        ("condition", 200, 100, "Le sujet contient « facture » ?"),
+        ("node_1", 0, 200, "node_1 · Drive : enregistrer la pièce jointe"),
+        ("node_2", 0, 300, "node_2 · Sheets : ajouter une ligne"),
+        ("node_3", 0, 400, "node_3 · Discord : envoyer un message"),
+        ("node_4", 0, 500, "node_4 · Calendar : créer un rappel"),
+        ("node_5", 400, 200, "node_5 · Discord : envoyer un message"),
+    ];
+
+    static readonly (string From, string To, string? Label)[] edges =
+    [
+        ("trigger", "condition", null),
+        ("condition", "node_1", "oui"),
+        ("node_1", "node_2", null),
+        ("node_2", "node_3", null),
+        ("node_3", "node_4", null),
+        ("condition", "node_5", "non"),
+    ];
+
+    // node_3 utilise les clé publié avant lui
+    static readonly string[] allowed = ["trigger.subject", "trigger.from", "node_1.file_url", "node_2.row_id"];
+
+    // verif de l'interpretation du html : ne doit pas l'etre
+    static readonly Dictionary<string, string> sample = new()
+    {
+        ["trigger.subject"] = "Facture <img src=x onerror=alert(1)>",
+        ["trigger.from"] = "compta@example.com",
+        ["node_1.file_url"] = "https://drive.example.com/f_42",
+        ["node_2.row_id"] = "17",
+    };
+
+    static readonly Regex keyPath = new(@"\{\{\s*([\w.]+)\s*\}\}");
+    string message = "Nouvelle facture : {{ trigger.subject }}";
+    List<string> refused => keyPath.Matches(message).Select(m => m.Groups[1].Value).Where(r => !allowed.Contains(r)).ToList();
+    string preview => keyPath.Replace(message, m => sample.GetValueOrDefault(m.Groups[1].Value, ""));
+    readonly BlazorDiagram diagram = new();
+
+    protected override void OnInitialized()
+    {
+        var models = new Dictionary<string, NodeModel>();
+        foreach (var (id, x, y, label) in nodes)
+            models[id] = diagram.Nodes.Add(new NodeModel(id, new Point(x, y)) { Title = label, Locked = true });
+
+        foreach (var (from, to, label) in edges)
+        {
+            var link = diagram.Links.Add(new LinkModel(models[from], models[to]));
+            if (label != null)
+                link.Labels.Add(new LinkLabelModel(link, label));
+        }
+    }
+}

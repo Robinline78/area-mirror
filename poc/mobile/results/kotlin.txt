@@ -1,0 +1,19 @@
+# Kotlin, 2026-12-08 18:49
+
+## Tests
+AppTest > 1 - L'interrupteur a un nom lu par TalkBack et change d'état PASSED
+AppTest > 2 - Tout ce qui se touche fait au moins 48 dp PASSED
+AppTest > 3 - Le token est rangé dans le stockage chiffré, puis effacé à la déconnexion PASSED
+BUILD SUCCESSFUL in 21s
+
+Avertissement du compilateur (le premier seulement) :
+w: app/src/main/java/com/area/poc/Session.kt:17:61 'class EncryptedSharedPreferences : Any, SharedPreferences' is deprecated. Deprecated in Java.
+
+## APK
+Construite en 10 s : results/kotlin.apk (9.4 Mo)
+Permissions demandées :
+package: com.area.poc
+uses-permission: name='android.permission.INTERNET'
+permission: com.area.poc.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='com.area.poc.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+Image Docker : 2.2 Go

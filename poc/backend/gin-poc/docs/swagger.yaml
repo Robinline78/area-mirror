@@ -1,0 +1,50 @@
+basePath: /
+definitions:
+  main.CreateWorkflowDTO:
+    properties:
+      description:
+        maxLength: 500
+        type: string
+      name:
+        maxLength: 100
+        minLength: 1
+        type: string
+    required:
+    - name
+    type: object
+host: localhost:3000
+info:
+  contact: {}
+  description: Documentation de la POC backend avec Go et Gin.
+  title: AREA Backend POC
+  version: "1.0"
+paths:
+  /workflows:
+    post:
+      consumes:
+      - application/json
+      description: Reçoit et valide les informations d'un workflow.
+      parameters:
+      - description: Informations du workflow
+        in: body
+        name: workflow
+        required: true
+        schema:
+          $ref: '#/definitions/main.CreateWorkflowDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Créer un workflow
+      tags:
+      - Workflows
+swagger: "2.0"

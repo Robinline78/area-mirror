@@ -1,0 +1,17 @@
+# Flutter, 2026-12-08 18:47
+
+## Tests
+00:00 +0: loading /build/test/app_test.dart
+00:00 +0: 1. L'interrupteur a un nom lu par TalkBack et change d'état
+00:00 +1: 2. Tout ce qui se touche fait au moins 48 dp et a un nom
+00:00 +2: 3. Le token est rangé dans le stockage chiffré, puis effacé à la déconnexion
+00:00 +3: All tests passed!
+
+## APK
+Construite en 58 s : results/flutter.apk (14.9 Mo)
+Permissions demandées :
+package: com.area.area_poc
+uses-permission: name='android.permission.INTERNET'
+permission: com.area.area_poc.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='com.area.area_poc.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+Image Docker : 10.1 Go

@@ -1,0 +1,80 @@
+# Ajouter un service au catalogue AREA
+
+Chaque service déclare ses Actions (événements détectés par un hook) et ses
+REActions (opérations exécutées par AREA) dans un `ServiceDefinition`. Les types
+sont globaux et préfixés par l'identifiant du service, par exemple
+`echo.message_received`.
+
+Une action et une réaction déclarent leur nom, leurs paramètres typés et les
+clés qu'elles publient. Les actions ajoutent une fonction `poll` qui détecte les
+nouvelles occurrences. Les réactions ajoutent une fonction `run` qui reçoit
+des paramètres déjà validés et renvoie un objet dont les clés doivent être
+déclarées dans `outputs`.
+
+## Ajouter un connecteur
+
+1. Créer une définition dans `server/src/services/examples/` (voir
+   [`echo.service.ts`](../server/src/services/examples/echo.service.ts)).
+2. Déclarer `auth` : `'oauth2'` si le service agit avec le compte de
+   l'utilisateur, `'none'` sinon. Déclarer ses actions et réactions, les paramètres requis et facultatifs,
+   leurs types (`string`, `number`, `boolean`, `object`) et les sorties
+   accessibles aux nœuds suivants.
+3. Implémenter `run(params, context)` pour chaque réaction. Cette fonction doit
+   gérer l'appel au service externe et renvoyer uniquement les sorties
+   annoncées. `context.signal` est annulé au bout du timeout du moteur (30 s) :
+   le passer à `fetch` ou axios. Pour un service `oauth2`, `context.accessToken`
+   contient le token de l'utilisateur ; s'il n'a pas de compte connecté, le
+   moteur fait échouer l'étape sans appeler `run`.
+4. Implémenter `poll(params, context)` pour chaque action. Elle renvoie
+   `{ events, cursor }` :
+   - chaque événement a un `id` **stable** : la même occurrence doit toujours
+     donner le même id (id du mail, de l'issue, créneau horaire…). Le hook
+     s'appuie sur la contrainte `UNIQUE(hookId, externalEventId)` pour ne jamais
+     la traiter deux fois ;
+   - `payload` ne contient que des clés déclarées dans `outputs` ;
+   - `cursor` est stocké par le hook et rendu au poll suivant
+     (`context.cursor`) ; il est absent au premier poll, qui ne déclenche rien ;
+   - `context.now` donne l'heure courante : l'utiliser plutôt que `new Date()`
+     rend le poll testable.
+
+   Voir [`timer.service.ts`](../server/src/services/timer/timer.service.ts).
+5. Déclarer, si besoin, `recordedOutputs` : les sorties gardées telles quelles
+   dans l'historique des exécutions. Par défaut, l'historique ne garde que la
+   **forme** de chaque sortie (`string(42)`, `number`, `absent`…), jamais son
+   contenu. N'y mettre que des valeurs sans donnée personnelle : identifiants,
+   dates, statuts. Jamais un sujet de mail, un contenu ou une adresse
+   ([ADR-0007](ADR/ADR-0007-historique-executions.md)).
+   Pour un paramètre secret, ajouter `sensitive: true` : sa valeur sera masquée
+   dans l'historique des exécutions.
+6. Ajouter la définition à la liste passée au `ServiceCatalog` dans
+   [`services.module.ts`](../server/src/services/services.module.ts).
+7. Ajouter des tests de validation, d'exécution et de clés publiées.
+
+Le catalogue stocke les types dans une `Map`, sait distinguer les triggers
+(`actions`) des réactions et fournit `outputsOf(type)`,
+`kindOf(type)`, `parametersOf(type)`, `serviceOf(type)`,
+`validateParams(type, params)`, `runReaction(type, params, context)` et
+`pollAction(type, params, context)`. Le moteur peut
+consommer cette interface sans importer ni modifier le code des connecteurs.
+
+## Découverte par les clients
+
+Le backend expose le catalogue courant via `GET /about.json` (également déclaré
+dans OpenAPI). La réponse comprend `schemaVersion` et la liste `services`. Chaque
+service expose son identifiant, son nom, sa description et son mode
+d'authentification ; ses actions et réactions listent le type, le genre, les
+paramètres et les sorties publiées.
+
+La version actuelle du format est `1.0.0`. Incrémenter la version majeure en cas
+de changement incompatible de structure, mineure pour un ajout compatible et
+corrective pour une clarification sans changement de structure. Le test du
+contrat vérifie que le endpoint contient aussi tout nouveau service enregistré.
+
+Le catalogue ne fait pas encore le flux OAuth (connexion et rafraîchissement
+du token) ; la planification des polls est faite par les hooks.
+
+Le connecteur Discord (`discord.send_webhook_message`) est un exemple de
+réaction sans OAuth : il envoie un message via une URL de webhook Discord.
+L'URL est un secret; le catalogue la marque comme sensible pour masquer sa
+valeur dans l'historique. Elle reste nécessaire dans les paramètres du workflow
+pour pouvoir envoyer les messages.
