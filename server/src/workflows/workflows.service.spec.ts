@@ -92,4 +92,26 @@ describe('WorkflowsService', () => {
     await service.remove('user-1', 'workflow-1');
     expect(remove).toHaveBeenCalledWith({ where: { id: 'workflow-1' } });
   });
+
+  it('changes only the enabled flag for an owned workflow', async () => {
+    findFirst.mockResolvedValueOnce({ id: 'workflow-1' });
+    update.mockResolvedValueOnce({ id: 'workflow-1', enabled: false });
+
+    await service.setEnabled('user-1', 'workflow-1', false);
+
+    expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'workflow-1', userId: 'user-1' },
+    }));
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: 'workflow-1' },
+      data: { enabled: false },
+    }));
+  });
+
+  it('rejects a non-boolean enabled value', async () => {
+    await expect(service.setEnabled('user-1', 'workflow-1', 'false'))
+      .rejects.toThrow('Workflow enabled must be a boolean');
+    expect(findFirst).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+  });
 });

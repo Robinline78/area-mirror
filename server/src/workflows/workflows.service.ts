@@ -57,6 +57,18 @@ export class WorkflowsService {
     });
   }
 
+  async setEnabled(userId: string, id: string, enabled: unknown) {
+    if (typeof enabled !== 'boolean') {
+      throw new UnprocessableEntityException('Workflow enabled must be a boolean');
+    }
+    const existing = await this.get(userId, id);
+    return this.prisma.workflow.update({
+      where: { id: existing.id },
+      data: { enabled },
+      include: workflowWithNodes,
+    });
+  }
+
   async remove(userId: string, id: string): Promise<void> {
     const existing = await this.get(userId, id);
     await this.prisma.workflow.delete({ where: { id: existing.id } });

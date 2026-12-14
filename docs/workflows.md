@@ -11,8 +11,20 @@ lire, modifier ou supprimer que ses propres workflows.
 | `POST` | `/workflows` | Crée un workflow après validation ; répond `201`. |
 | `GET` | `/workflows` | Liste les workflows du compte courant. |
 | `GET` | `/workflows/:id` | Lit un workflow du compte courant ; répond `404` s'il est absent ou appartient à un autre compte. |
+| `PATCH` | `/workflows/:id/enabled` | Active ou désactive le workflow avec `{ "enabled": true/false }`. |
 | `PUT` | `/workflows/:id` | Remplace le workflow après validation complète. |
 | `DELETE` | `/workflows/:id` | Supprime le workflow ; répond `204`. |
+| `GET` | `/workflows/:id/runs?limit=50` | Liste les exécutions récentes (limite de 1 à 100). |
+| `GET` | `/workflows/:id/runs/:runId` | Donne le résultat général et le statut, la durée, la sortie ou l'erreur de chaque nœud. |
+
+Le mobile affiche la liste des workflows, permet de changer leur état avec
+l'interrupteur Activer/Désactiver, puis ouvre l'historique en sélectionnant un
+workflow. Les détails d'exécution peuvent expirer selon la politique de
+rétention ; dans ce cas, l'API renvoie `stepsPurged: true`.
+
+La désactivation est appliquée à deux endroits : le poller ne sélectionne que
+les workflows `enabled`, et le moteur refuse une exécution si le workflow a été
+désactivé entre la détection de l'événement et son traitement.
 
 Le corps de création ou remplacement contient `name`, `enabled` (facultatif,
 faux par défaut) et `nodes`. Chaque nœud contient `key`, `kind`, `type`,

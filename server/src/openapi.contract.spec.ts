@@ -15,6 +15,7 @@ import { ServiceCatalog } from './services/catalog/service-catalog.js';
 import { echoService } from './services/examples/echo.service.js';
 import { WorkflowsController } from './workflows/workflows.controller.js';
 import { WorkflowsService } from './workflows/workflows.service.js';
+import { RunHistory } from './workflows/history/run-history.service.js';
 
 describe('OpenAPI response contract', () => {
   let app: INestApplication;
@@ -27,7 +28,8 @@ describe('OpenAPI response contract', () => {
     logout: vi.fn(),
   };
   const health = { check: vi.fn() };
-  const workflows = { create: vi.fn(), list: vi.fn() };
+  const workflows = { create: vi.fn(), list: vi.fn(), setEnabled: vi.fn() };
+  const runHistory = { listRuns: vi.fn(), getRun: vi.fn() };
   const serviceCatalog = new ServiceCatalog([echoService, {
     id: 'test_service',
     name: 'Test service',
@@ -51,6 +53,7 @@ describe('OpenAPI response contract', () => {
         { provide: HealthService, useValue: health },
         { provide: ServiceCatalog, useValue: serviceCatalog },
         { provide: WorkflowsService, useValue: workflows },
+        { provide: RunHistory, useValue: runHistory },
       ],
     })
       .compile();
@@ -63,7 +66,7 @@ describe('OpenAPI response contract', () => {
 
   afterAll(async () => app?.close());
 
-  function assertContract(path: string, method: 'get' | 'post', status: number, body: unknown) {
+  function assertContract(path: string, method: 'get' | 'post' | 'patch', status: number, body: unknown) {
     const operation = document.paths[path]?.[method];
     expect(operation, `Missing OpenAPI operation ${method.toUpperCase()} ${path}`).toBeDefined();
     const responses = operation!.responses as Record<string, { content?: Record<string, { schema: object }> }>;
@@ -171,6 +174,53 @@ describe('OpenAPI response contract', () => {
         outputs: ['value'],
       })],
     }));
+  });
+
+  it('documents workflow activation and execution history, including node outcomes', async () => {
+    expect(document.paths['/workflows/{id}/enabled']?.patch).toBeDefined();
+    expect(document.paths['/workflows/{id}/runs']?.get).toBeDefined();
+    expect(document.paths['/workflows/{id}/runs/{runId}']?.get).toBeDefined();
+
+    auth.getSessionUser.mockResolvedValue({ id: 'user-id', email: 'a@b.com' });
+    workflows.setEnabled.mockResolvedValueOnce({
+      id: 'workflow-id', name: 'Daily', enabled: false,
+      createdAt: new Date('2026-12-14T10:00:00Z'),
+      updatedAt: new Date('2026-12-14T10:00:00Z'),
+      nodes: [],
+    });
+    const disabled = await request(app.getHttpServer())
+      .patch('/workflows/workflow-id/enabled')
+      .set('Authorization', `Bearer ${'c'.repeat(43)}`)
+      .send({ enabled: false })
+      .expect(200);
+    assertContract('/workflows/{id}/enabled', 'patch', disabled.status, disabled.body);
+
+    runHistory.listRuns.mockResolvedValueOnce([{
+      id: 'run-id', status: 'FAILED', error: 'node_1: failed',
+      startedAt: '2026-12-13T10:00:00.000Z', finishedAt: '2026-12-13T10:00:01.000Z', durationMs: 1000,
+    }]);
+    const runs = await request(app.getHttpServer())
+      .get('/workflows/workflow-id/runs')
+      .set('Authorization', `Bearer ${'c'.repeat(43)}`)
+      .expect(200);
+    assertContract('/workflows/{id}/runs', 'get', runs.status, runs.body);
+
+    runHistory.getRun.mockResolvedValueOnce({
+      workflowId: 'workflow-id', id: 'run-id', status: 'FAILED', error: null,
+      startedAt: '2026-12-13T10:00:00.000Z', finishedAt: '2026-12-13T10:00:01.000Z', durationMs: 1000,
+      stepsPurged: false,
+      steps: [{
+        nodeKey: 'reaction', nodeType: 'echo.repeat_message', status: 'SUCCEEDED',
+        input: {}, output: { message: 'ok' }, error: null,
+        startedAt: '2026-12-13T10:00:00.000Z', finishedAt: '2026-12-13T10:00:01.000Z', durationMs: 1000,
+      }],
+    });
+    const detail = await request(app.getHttpServer())
+      .get('/workflows/workflow-id/runs/run-id')
+      .set('Authorization', `Bearer ${'c'.repeat(43)}`)
+      .expect(200);
+    assertContract('/workflows/{id}/runs/{runId}', 'get', detail.status, detail.body);
+    expect(detail.body.steps[0]).toMatchObject({ nodeKey: 'reaction', output: { message: 'ok' } });
   });
 
   it('serves authenticated workflow routes and documents structured validation errors', async () => {
