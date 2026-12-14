@@ -140,6 +140,62 @@ export type WorkflowResponseDto = {
     updatedAt: string;
 };
 
+export type SetWorkflowEnabledDto = {
+    /**
+     * true pour activer, false pour désactiver
+     */
+    enabled: boolean;
+};
+
+export type RunSummaryDto = {
+    id: string;
+    status: 'RUNNING' | 'SUSPENDED' | 'SUCCEEDED' | 'FAILED' | 'REJECTED';
+    error?: string | null;
+    startedAt: string;
+    finishedAt?: string | null;
+    /**
+     * Durée en millisecondes
+     */
+    durationMs?: number | null;
+};
+
+export type RunStepDto = {
+    nodeKey: string;
+    nodeType: string;
+    status: 'RUNNING' | 'SUSPENDED' | 'SUCCEEDED' | 'FAILED' | 'REJECTED';
+    input?: {
+        [key: string]: unknown;
+    } | null;
+    output?: {
+        [key: string]: unknown;
+    } | null;
+    error?: string | null;
+    startedAt: string;
+    finishedAt?: string | null;
+    /**
+     * Durée en millisecondes
+     */
+    durationMs?: number | null;
+};
+
+export type RunDetailDto = {
+    id: string;
+    status: 'RUNNING' | 'SUSPENDED' | 'SUCCEEDED' | 'FAILED' | 'REJECTED';
+    error?: string | null;
+    startedAt: string;
+    finishedAt?: string | null;
+    /**
+     * Durée en millisecondes
+     */
+    durationMs?: number | null;
+    workflowId: string;
+    steps: Array<RunStepDto>;
+    /**
+     * Indique si le détail des nœuds a été supprimé par la politique de rétention
+     */
+    stepsPurged: boolean;
+};
+
 export type RegisterDtoWritable = {
     email: string;
     password: string;
@@ -469,3 +525,98 @@ export type WorkflowsControllerUpdateResponses = {
 };
 
 export type WorkflowsControllerUpdateResponse = WorkflowsControllerUpdateResponses[keyof WorkflowsControllerUpdateResponses];
+
+export type WorkflowsControllerSetEnabledData = {
+    body: SetWorkflowEnabledDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/workflows/{id}/enabled';
+};
+
+export type WorkflowsControllerSetEnabledErrors = {
+    /**
+     * Session requise
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Workflow introuvable
+     */
+    404: ApiErrorResponseDto;
+    /**
+     * La valeur enabled doit être un booléen
+     */
+    422: ApiErrorResponseDto;
+};
+
+export type WorkflowsControllerSetEnabledError = WorkflowsControllerSetEnabledErrors[keyof WorkflowsControllerSetEnabledErrors];
+
+export type WorkflowsControllerSetEnabledResponses = {
+    200: WorkflowResponseDto;
+};
+
+export type WorkflowsControllerSetEnabledResponse = WorkflowsControllerSetEnabledResponses[keyof WorkflowsControllerSetEnabledResponses];
+
+export type WorkflowsControllerListRunsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        limit?: number;
+    };
+    url: '/workflows/{id}/runs';
+};
+
+export type WorkflowsControllerListRunsErrors = {
+    /**
+     * La limite doit être comprise entre 1 et 100
+     */
+    400: ApiErrorResponseDto;
+    /**
+     * Session requise
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Workflow introuvable
+     */
+    404: ApiErrorResponseDto;
+};
+
+export type WorkflowsControllerListRunsError = WorkflowsControllerListRunsErrors[keyof WorkflowsControllerListRunsErrors];
+
+export type WorkflowsControllerListRunsResponses = {
+    200: Array<RunSummaryDto>;
+};
+
+export type WorkflowsControllerListRunsResponse = WorkflowsControllerListRunsResponses[keyof WorkflowsControllerListRunsResponses];
+
+export type WorkflowsControllerGetRunData = {
+    body?: never;
+    path: {
+        id: string;
+        runId: string;
+    };
+    query?: never;
+    url: '/workflows/{id}/runs/{runId}';
+};
+
+export type WorkflowsControllerGetRunErrors = {
+    /**
+     * Session requise
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Exécution introuvable
+     */
+    404: ApiErrorResponseDto;
+};
+
+export type WorkflowsControllerGetRunError = WorkflowsControllerGetRunErrors[keyof WorkflowsControllerGetRunErrors];
+
+export type WorkflowsControllerGetRunResponses = {
+    200: RunDetailDto;
+};
+
+export type WorkflowsControllerGetRunResponse = WorkflowsControllerGetRunResponses[keyof WorkflowsControllerGetRunResponses];
