@@ -7,6 +7,7 @@ import {
   authControllerMe,
   authControllerRegister,
 } from './generated';
+import { bearer, withTimeout } from './request';
 
 export type RegisterResult =
   | { ok: true; confirmationUrl?: string }
@@ -73,23 +74,4 @@ export async function logout(address: string, token: string): Promise<void> {
   await withTimeout((signal) =>
     authControllerLogout({ baseUrl: address, headers: bearer(token), signal }),
   );
-}
-
-// Le token de session s'envoie dans l'en-tête « Authorization: Bearer <token> » (ADR-0003).
-function bearer(token: string) {
-  return { Authorization: `Bearer ${token}` };
-}
-
-const TIMEOUT_MS = 10000;
-
-// Sans délai maximum, une adresse injoignable fait attendre plusieurs minutes.
-// Le client généré ne lève pas d'erreur : sans réponse, `response` est vide.
-async function withTimeout<T>(call: (signal: AbortSignal) => Promise<T>): Promise<T> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    return await call(controller.signal);
-  } finally {
-    clearTimeout(timer);
-  }
 }
