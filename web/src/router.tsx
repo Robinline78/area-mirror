@@ -6,6 +6,7 @@ import { ConfirmEmailPage } from './pages/ConfirmEmailPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { LoginPage } from './pages/LoginPage';
 import { BuilderPage } from './pages/BuilderPage';
+import { WorkflowsPage } from './pages/WorkflowsPage';
 
 export const router = createBrowserRouter([
   {
@@ -15,6 +16,7 @@ export const router = createBrowserRouter([
       { path: '/confirm-email', element: <ConfirmEmailPage /> },
       { path: '/register', element: <RegisterPage /> },
       { path: '/login', element: <LoginPage /> },
+      { path: '/workflows', element: <WorkflowsPage /> },
       { path: '/workflows/new', element: <BuilderPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

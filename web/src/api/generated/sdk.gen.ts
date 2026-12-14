@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AboutControllerGetAboutData, AboutControllerGetAboutResponses, AuthControllerConfirmEmailData, AuthControllerConfirmEmailErrors, AuthControllerConfirmEmailResponses, AuthControllerLoginData, AuthControllerLoginErrors, AuthControllerLoginResponses, AuthControllerLogoutData, AuthControllerLogoutErrors, AuthControllerLogoutResponses, AuthControllerMeData, AuthControllerMeErrors, AuthControllerMeResponses, AuthControllerRegisterData, AuthControllerRegisterErrors, AuthControllerRegisterResponses, HealthControllerCheckData, HealthControllerCheckErrors, HealthControllerCheckResponses, WorkflowsControllerCreateData, WorkflowsControllerCreateErrors, WorkflowsControllerCreateResponses, WorkflowsControllerGetData, WorkflowsControllerGetErrors, WorkflowsControllerGetResponses, WorkflowsControllerListData, WorkflowsControllerListResponses, WorkflowsControllerRemoveData, WorkflowsControllerRemoveErrors, WorkflowsControllerRemoveResponses, WorkflowsControllerUpdateData, WorkflowsControllerUpdateErrors, WorkflowsControllerUpdateResponses } from './types.gen';
+import type { AboutControllerGetAboutData, AboutControllerGetAboutResponses, AuthControllerConfirmEmailData, AuthControllerConfirmEmailErrors, AuthControllerConfirmEmailResponses, AuthControllerLoginData, AuthControllerLoginErrors, AuthControllerLoginResponses, AuthControllerLogoutData, AuthControllerLogoutErrors, AuthControllerLogoutResponses, AuthControllerMeData, AuthControllerMeErrors, AuthControllerMeResponses, AuthControllerRegisterData, AuthControllerRegisterErrors, AuthControllerRegisterResponses, HealthControllerCheckData, HealthControllerCheckErrors, HealthControllerCheckResponses, WorkflowsControllerCreateData, WorkflowsControllerCreateErrors, WorkflowsControllerCreateResponses, WorkflowsControllerGetData, WorkflowsControllerGetErrors, WorkflowsControllerGetResponses, WorkflowsControllerGetRunData, WorkflowsControllerGetRunErrors, WorkflowsControllerGetRunResponses, WorkflowsControllerListData, WorkflowsControllerListResponses, WorkflowsControllerListRunsData, WorkflowsControllerListRunsErrors, WorkflowsControllerListRunsResponses, WorkflowsControllerRemoveData, WorkflowsControllerRemoveErrors, WorkflowsControllerRemoveResponses, WorkflowsControllerSetEnabledData, WorkflowsControllerSetEnabledErrors, WorkflowsControllerSetEnabledResponses, WorkflowsControllerUpdateData, WorkflowsControllerUpdateErrors, WorkflowsControllerUpdateResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -133,4 +133,35 @@ export const workflowsControllerUpdate = <ThrowOnError extends boolean = false>(
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Activer ou désactiver un workflow
+ */
+export const workflowsControllerSetEnabled = <ThrowOnError extends boolean = false>(options: Options<WorkflowsControllerSetEnabledData, ThrowOnError>): RequestResult<WorkflowsControllerSetEnabledResponses, WorkflowsControllerSetEnabledErrors, ThrowOnError> => (options.client ?? client).patch<WorkflowsControllerSetEnabledResponses, WorkflowsControllerSetEnabledErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/workflows/{id}/enabled',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Lister les dernières exécutions du workflow
+ */
+export const workflowsControllerListRuns = <ThrowOnError extends boolean = false>(options: Options<WorkflowsControllerListRunsData, ThrowOnError>): RequestResult<WorkflowsControllerListRunsResponses, WorkflowsControllerListRunsErrors, ThrowOnError> => (options.client ?? client).get<WorkflowsControllerListRunsResponses, WorkflowsControllerListRunsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/workflows/{id}/runs',
+    ...options
+});
+
+/**
+ * Lire le résultat d’une exécution et celui de chaque nœud
+ */
+export const workflowsControllerGetRun = <ThrowOnError extends boolean = false>(options: Options<WorkflowsControllerGetRunData, ThrowOnError>): RequestResult<WorkflowsControllerGetRunResponses, WorkflowsControllerGetRunErrors, ThrowOnError> => (options.client ?? client).get<WorkflowsControllerGetRunResponses, WorkflowsControllerGetRunErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/workflows/{id}/runs/{runId}',
+    ...options
 });
