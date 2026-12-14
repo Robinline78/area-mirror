@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { aboutControllerGetAbout, workflowsControllerCreate, type AboutNodeDto } from '../api/client';
 import { buildNodes, OPERATORS, type Step } from '../builder/nodes';
+import { saveErrorMessages } from '../builder/saveErrors';
 import { StepFields } from '../builder/StepFields';
 
 type Catalog = { triggers: AboutNodeDto[]; reactions: AboutNodeDto[] };
@@ -79,11 +80,11 @@ function BuilderForm({ triggers, reactions }: Catalog) {
     setErrors([]);
     setSaved('');
     const nodes = buildNodes({ trigger, condition, thenSteps, elseSteps }, parametersOf);
-    const { data } = await workflowsControllerCreate({ body: { name, enabled, nodes } });
+    const { data, error, response } = await workflowsControllerCreate({ body: { name, enabled, nodes } });
     if (data) 
       setSaved(`Workflow « ${data.name} » enregistré.`);
     else 
-      setErrors(["Impossible d'enregistrer le workflow. Réessayer plus tard."]);
+      setErrors(saveErrorMessages(response?.status, error));
   }
 
   return (
