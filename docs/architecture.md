@@ -78,7 +78,7 @@ Chaque nœud produit un `run_step` : créé en `RUNNING` avant le nœud, complé
 
 ## Sémantique d'échec
 
-**Une réaction qui échoue arrête le run.** Son step passe en `FAILED` avec le message d'erreur, le run passe en `FAILED` avec `"<key du nœud>: <message>"`, et les nœuds suivants ne sont pas lancés. Ils pourraient dépendre de la sortie manquante. Il n'y a pas de nouvelle tentative.
+**Une réaction qui échoue arrête le run.** Son step passe en `FAILED` avec le message d'erreur, le run passe en `FAILED` avec `"<key du nœud>: <message>"`, et les nœuds suivants ne sont pas lancés. Ils pourraient dépendre de la sortie manquante. Il n'y a pas de nouvelle tentative. Les réactions déjà terminées ne sont pas annulées : un message envoyé reste envoyé.
 
 | Situation | Résultat |
 |---|---|
@@ -88,13 +88,16 @@ Chaque nœud produit un `run_step` : créé en `RUNNING` avant le nœud, complé
 | Le compte OAuth est absent, révoqué ou son token expiré | `FAILED`, « Reconnect your X account » ; le service n'est pas appelé |
 | Un paramètre est invalide après substitution, ou la réaction renvoie une sortie non déclarée | `FAILED`, avec le message du catalogue |
 | Opérateur de condition invalide | `FAILED` |
-| Erreur interne (base de données indisponible) | Run `FAILED`, « Internal error while running the workflow » |
+| Erreur interne (échec d'une écriture de l'historique) | Run `FAILED`, « Internal error while running the workflow » |
+| Serveur arrêté pendant un run, ou base toujours indisponible à la fin du run | Le run reste `RUNNING`, puis passe en `FAILED` au prochain démarrage du serveur, « Interrupted by a server restart » |
 | Valeur manquante dans un `{{ chemin }}` | **Pas un échec** : valeur absente, ou texte vide au milieu d'un texte |
 | Valeur manquante dans la condition | **Pas un échec** : `is_empty` vrai, les autres opérateurs faux, donc `ELSE` |
 | Branche choisie vide | `SUCCEEDED` |
 | Workflow désactivé | Aucun run |
 
 Le run et chaque step ne gardent que le **message** de l'erreur, limité à 500 caractères : un objet d'erreur HTTP peut contenir le header `Authorization`, donc le token.
+
+**Un run interrompu est fermé, pas repris.** Au démarrage, avant les hooks, le serveur passe en `FAILED` les runs restés `RUNNING` et leur nœud en cours. La réaction interrompue a pu avoir lieu : la relancer risquerait de la faire deux fois. Les runs `SUSPENDED` ne sont pas touchés ([ADR-0008](ADR/ADR-0008-runs-immuables.md)).
 
 **Les échecs de détection ne créent pas de run.** Si le poll d'un trigger échoue (paramètre invalide, API en panne, compte déconnecté, service désactivé), l'erreur est journalisée, le curseur du hook ne bouge pas et les autres hooks continuent. Le poll suivant réessaie.
 
