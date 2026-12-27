@@ -1,20 +1,23 @@
 import { Link, Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { checkSession, logout } from '../api/auth';
 import { deleteToken, loadToken } from '../api/session';
 import { loadServerAddress } from '../api/storage';
 import { listWorkflows, setWorkflowEnabled, type Workflow, type WorkflowError } from '../api/workflows';
+import type { TranslationKey } from '../i18n';
 import { formStyles } from '../styles';
 
-const MESSAGES: Record<Exclude<WorkflowError, 'expired'>, string> = {
-  'not-found': "Ce workflow n'existe plus. Tirez vers le bas pour mettre la liste à jour.",
-  unreachable: 'Serveur injoignable. Tirez vers le bas pour réessayer.',
-  'server-error': 'Erreur du serveur. Réessayez plus tard.',
+const MESSAGES: Record<Exclude<WorkflowError, 'expired'>, TranslationKey> = {
+  'not-found': 'home.errors.notFound',
+  unreachable: 'home.errors.unreachable',
+  'server-error': 'home.errors.serverError',
 };
 
 export default function HomeScreen() {
+  const { t } = useTranslation();
   // undefined : pas encore lu. null : pas de token, donc pas connecté.
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [address, setAddress] = useState<string | null>(null);
@@ -22,7 +25,7 @@ export default function HomeScreen() {
   const [busy, setBusy] = useState(false);
   // null : liste pas encore chargée.
   const [workflows, setWorkflows] = useState<Workflow[] | null>(null);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<TranslationKey | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null); // workflow en cours de modification
   const [refreshing, setRefreshing] = useState(false);
 
@@ -36,7 +39,7 @@ export default function HomeScreen() {
     const result = await listWorkflows(savedAddress, savedToken);
     if (result.ok) {
       setWorkflows(result.workflows);
-      setMessage('');
+      setMessage(null);
     } else if (result.error === 'expired') {
       await onExpired();
     } else {
@@ -85,7 +88,7 @@ export default function HomeScreen() {
       setWorkflows((list) =>
         list ? list.map((w) => (w.id === workflow.id ? { ...w, enabled: result.enabled } : w)) : list,
       );
-      setMessage('');
+      setMessage(null);
     } else if (result.error === 'expired') {
       await onExpired();
     } else {
@@ -112,25 +115,25 @@ export default function HomeScreen() {
         AREA
       </Text>
       <Text style={styles.text}>
-        {email ? `Connecté en tant que ${email}.` : 'Vous êtes connecté.'}
+        {email ? t('home.connectedAs', { email }) : t('home.connected')}
       </Text>
-      <Text style={styles.text}>Serveur : {address ?? 'aucun'}</Text>
+      <Text style={styles.text}>{t('home.server', { address: address ?? t('home.noServer') })}</Text>
 
       <Text accessibilityRole="header" style={styles.subtitle}>
-        Mes workflows
+        {t('home.workflowsTitle')}
       </Text>
       <Text accessibilityLiveRegion="polite" style={styles.text}>
-        {message}
+        {message === null ? '' : t(message)}
       </Text>
-      {workflows?.length === 0 && (
-        <Text style={styles.text}>Aucun workflow. Créez-en un depuis le site web.</Text>
-      )}
+      {workflows?.length === 0 && <Text style={styles.text}>{t('home.empty')}</Text>}
       {workflows?.map((workflow) => (
         <View key={workflow.id} style={styles.row}>
           <View style={styles.rowText}>
             <Text style={styles.name}>{workflow.name}</Text>
             {/* L'état est écrit en toutes lettres, pas seulement montré par la couleur. */}
-            <Text style={styles.state}>{workflow.enabled ? 'Activé' : 'Désactivé'}</Text>
+            <Text style={styles.state}>
+              {workflow.enabled ? t('home.enabled') : t('home.disabled')}
+            </Text>
           </View>
           <Switch
             accessibilityLabel={workflow.name}
@@ -142,7 +145,7 @@ export default function HomeScreen() {
       ))}
 
       <Link href="/settings" style={formStyles.link}>
-        Régler l'adresse du serveur
+        {t('common.settingsLink')}
       </Link>
 
       <Pressable
@@ -152,7 +155,7 @@ export default function HomeScreen() {
         onPress={onLogout}
         style={formStyles.button}
       >
-        <Text style={formStyles.buttonText}>{busy ? 'Déconnexion…' : 'Se déconnecter'}</Text>
+        <Text style={formStyles.buttonText}>{busy ? t('home.logoutPending') : t('home.logout')}</Text>
       </Pressable>
     </ScrollView>
   );
