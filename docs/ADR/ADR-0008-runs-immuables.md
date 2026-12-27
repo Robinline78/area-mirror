@@ -26,3 +26,14 @@ Migration : [`20261214175544_run_immutability`](../../server/prisma/migrations/2
 - Supprimer un workflow garde ses runs, donc les compteurs de SYS-OBS ne reculent jamais.
 - La purge des nœuds après 7 jours ne réécrit pas le run : le statut, la durée et l'erreur restent.
 - Corriger un run terminé exige une migration qui désactive le trigger : l'opération est visible dans git.
+
+## Runs interrompus (ajout du 27-12-2026)
+
+Un arrêt du serveur pendant un run, ou une panne de la base à sa fin, laissait le run en `RUNNING` pour toujours : ni terminé, ni compté comme un échec.
+
+- **Au démarrage, avant les hooks, les runs `RUNNING` passent en `FAILED`** avec « Interrupted by a server restart ». `SUSPENDED` est exclu : une revue humaine doit survivre à un redémarrage.
+- **`finishedAt` est la dernière activité connue du run**, pas la date du redémarrage : le temps d'arrêt fausserait la durée, et un run terminé ne se corrige plus.
+- Reprendre le run au nœud interrompu a été écarté : sa réaction a pu avoir lieu, et rien ne protège d'un doublon (ENG-RETRY n'est pas retenue).
+- Limite : cela suppose un seul serveur. Avec plusieurs, un démarrage fermerait les runs en cours des autres. Et tant que le serveur ne redémarre pas, un run touché par une panne de la base reste `RUNNING`.
+
+Implémentation : [`run-recovery.service.ts`](../../server/src/workflows/history/run-recovery.service.ts).
