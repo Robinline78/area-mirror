@@ -1,46 +1,39 @@
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { parseServerAddress, type ServerAddressError } from '../api/address';
 import { checkServerHealth, HEALTH_TIMEOUT_MS, type HealthResult } from '../api/health';
 import { loadServerAddress, saveServerAddress } from '../api/storage';
+import { setLanguage, type TranslationKey } from '../i18n';
+import { type Language, LANGUAGES } from '../i18n/language';
 
 const EXAMPLE = 'http://192.168.1.10:3000';
 
-type Message = { tone: 'info' | 'success' | 'error'; text: string };
+type Tone = 'info' | 'success' | 'error';
+// La clé du message, pas son texte : il change de langue avec le reste de l'écran.
+type Message = { tone: Tone; key: TranslationKey };
 
-const ADDRESS_ERRORS: Record<ServerAddressError, string> = {
-  empty: "Saisissez l'adresse du serveur.",
-  invalid: "Cette adresse n'est pas valide.",
-  scheme: "L'adresse doit commencer par http:// ou https://.",
-  'https-required':
-    "http:// n'est accepté que pour une adresse du réseau local (192.168.x.x, 10.x.x.x…). Utilisez https://.",
-  credentials: "L'adresse ne doit contenir ni identifiant ni mot de passe.",
-  query: "L'adresse ne doit contenir ni « ? » ni « # ».",
+const ADDRESS_ERRORS: Record<ServerAddressError, TranslationKey> = {
+  empty: 'settings.addressErrors.empty',
+  invalid: 'settings.addressErrors.invalid',
+  scheme: 'settings.addressErrors.scheme',
+  'https-required': 'settings.addressErrors.httpsRequired',
+  credentials: 'settings.addressErrors.credentials',
+  query: 'settings.addressErrors.query',
 };
 
 const HEALTH_MESSAGES: Record<HealthResult, Message> = {
-  ok: { tone: 'success', text: 'Connexion réussie : le serveur est joignable.' },
-  'database-down': {
-    tone: 'error',
-    text: 'Le serveur répond, mais sa base de données est indisponible.',
-  },
-  unexpected: {
-    tone: 'error',
-    text: "Quelque chose répond à cette adresse, mais ce n'est pas le serveur AREA. Vérifiez le port.",
-  },
-  unreachable: {
-    tone: 'error',
-    text: "Serveur injoignable. Vérifiez l'adresse, et que le téléphone est sur le même réseau que le serveur.",
-  },
-  timeout: {
-    tone: 'error',
-    text: `Le serveur n'a pas répondu en ${HEALTH_TIMEOUT_MS / 1000} secondes.`,
-  },
+  ok: { tone: 'success', key: 'settings.health.ok' },
+  'database-down': { tone: 'error', key: 'settings.health.databaseDown' },
+  unexpected: { tone: 'error', key: 'settings.health.unexpected' },
+  unreachable: { tone: 'error', key: 'settings.health.unreachable' },
+  timeout: { tone: 'error', key: 'settings.health.timeout' },
 };
 
 export default function SettingsScreen() {
+  const { t, i18n } = useTranslation();
   const [input, setInput] = useState('');
   const [message, setMessage] = useState<Message | null>(null);
   const [testing, setTesting] = useState(false);
@@ -56,7 +49,7 @@ export default function SettingsScreen() {
   function validate(): string | null {
     const parsed = parseServerAddress(input);
     if (parsed.ok) return parsed.address;
-    setMessage({ tone: 'error', text: ADDRESS_ERRORS[parsed.error] });
+    setMessage({ tone: 'error', key: ADDRESS_ERRORS[parsed.error] });
     return null;
   }
 
@@ -64,7 +57,7 @@ export default function SettingsScreen() {
     const address = validate();
     if (address === null) return;
     setTesting(true);
-    setMessage({ tone: 'info', text: 'Test de la connexion…' });
+    setMessage({ tone: 'info', key: 'settings.testing' });
     setMessage(HEALTH_MESSAGES[await checkServerHealth(address)]);
     setTesting(false);
   }
@@ -75,25 +68,23 @@ export default function SettingsScreen() {
     try {
       await saveServerAddress(address);
       setInput(address); // montre l'adresse telle qu'elle est enregistrée (sans « / » final…)
-      setMessage({ tone: 'success', text: 'Adresse enregistrée.' });
+      setMessage({ tone: 'success', key: 'settings.saved' });
     } catch {
-      setMessage({ tone: 'error', text: "L'adresse n'a pas pu être enregistrée." });
+      setMessage({ tone: 'error', key: 'settings.saveFailed' });
     }
   }
 
   return (
     <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: 'Réglages' }} />
+      <Stack.Screen options={{ title: t('settings.screenTitle') }} />
       <Text accessibilityRole="header" style={styles.title}>
-        Adresse du serveur
+        {t('settings.addressTitle')}
       </Text>
-      <Text style={styles.help}>
-        Adresse du serveur AREA, port compris. Exemple : {EXAMPLE}
-      </Text>
+      <Text style={styles.help}>{t('settings.addressHelp', { example: EXAMPLE })}</Text>
 
       <TextInput
-        accessibilityLabel="Adresse du serveur"
-        accessibilityHint={`Exemple : ${EXAMPLE}`}
+        accessibilityLabel={t('settings.addressLabel')}
+        accessibilityHint={t('settings.addressHint', { example: EXAMPLE })}
         value={input}
         onChangeText={setInput}
         onSubmitEditing={save}
@@ -109,7 +100,8 @@ export default function SettingsScreen() {
         accessibilityLiveRegion="polite"
         style={[styles.message, message && toneStyles[message.tone]]}
       >
-        {message?.text ?? ''}
+        {/* seconds ne sert qu'au message de délai dépassé ; les autres l'ignorent. */}
+        {message === null ? '' : t(message.key, { seconds: HEALTH_TIMEOUT_MS / 1000 })}
       </Text>
 
       <Pressable
@@ -119,7 +111,7 @@ export default function SettingsScreen() {
         onPress={testConnection}
         style={({ pressed }) => [styles.button, styles.secondary, pressed && styles.secondaryPressed]}
       >
-        <Text style={styles.secondaryText}>Tester la connexion</Text>
+        <Text style={styles.secondaryText}>{t('settings.test')}</Text>
       </Pressable>
 
       <Pressable
@@ -127,8 +119,36 @@ export default function SettingsScreen() {
         onPress={save}
         style={({ pressed }) => [styles.button, styles.primary, pressed && styles.primaryPressed]}
       >
-        <Text style={styles.primaryText}>Enregistrer</Text>
+        <Text style={styles.primaryText}>{t('settings.save')}</Text>
       </Pressable>
+
+      <Text accessibilityRole="header" style={[styles.title, styles.section]}>
+        {t('language.title')}
+      </Text>
+      {/* Boutons radio : TalkBack annonce « sélectionné » sur la langue en cours. */}
+      <View accessibilityRole="radiogroup">
+        {LANGUAGES.map((language: Language) => {
+          const selected = i18n.language === language;
+          return (
+            <Pressable
+              key={language}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected }}
+              onPress={() => void setLanguage(language)}
+              style={({ pressed }) => [
+                styles.button,
+                selected ? styles.primary : styles.secondary,
+                pressed && (selected ? styles.primaryPressed : styles.secondaryPressed),
+              ]}
+            >
+              <Text style={selected ? styles.primaryText : styles.secondaryText}>
+                {/* Chaque langue est écrite dans sa propre langue, pour qu'on la reconnaisse. */}
+                {t(`language.${language}`)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </ScrollView>
   );
 }
@@ -139,6 +159,7 @@ const BLUE = '#1D4ED8'; // 6,0:1
 const styles = StyleSheet.create({
   screen: { padding: 16 },
   title: { fontSize: 24, fontWeight: '700', marginBottom: 8 },
+  section: { marginTop: 16, marginBottom: 12 },
   help: { fontSize: 16, color: '#374151', marginBottom: 12 },
   // Bordure #6B7280 : 4,3:1, au-dessus des 3:1 demandés pour repérer un champ (WCAG 1.4.11).
   input: {
