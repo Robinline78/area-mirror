@@ -1,15 +1,17 @@
 import { Link, Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 export default function NotFoundScreen() {
+  const { t } = useTranslation();
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title: 'Page introuvable' }} />
+      <Stack.Screen options={{ title: t('notFound.title') }} />
       <Text accessibilityRole="header" style={styles.title}>
-        Page introuvable
+        {t('notFound.title')}
       </Text>
       <Link href="/" style={styles.link}>
-        Retour à l'accueil
+        {t('notFound.home')}
       </Link>
     </View>
   );

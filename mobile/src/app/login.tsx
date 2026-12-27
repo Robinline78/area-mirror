@@ -1,35 +1,37 @@
 import { Link, router, Stack } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, TextInput } from 'react-native';
 
 import { type AuthError, login } from '../api/auth';
 import { saveToken } from '../api/session';
 import { loadServerAddress } from '../api/storage';
+import type { TranslationKey } from '../i18n';
 import { formStyles as styles } from '../styles';
 
-const ERRORS: Record<AuthError, string> = {
-  'invalid-input': 'Saisissez un email valide et votre mot de passe.',
-  'wrong-credentials':
-    'Email ou mot de passe incorrect, ou compte pas encore confirmé (voir le lien reçu par email).',
-  unreachable: "Serveur injoignable. Vérifiez l'adresse du serveur.",
-  'server-error': 'Le serveur a renvoyé une erreur. Réessayez plus tard.',
+const ERRORS: Record<AuthError, TranslationKey> = {
+  'invalid-input': 'login.errors.invalidInput',
+  'wrong-credentials': 'login.errors.wrongCredentials',
+  unreachable: 'common.unreachable',
+  'server-error': 'common.serverError',
 };
 
 export default function LoginScreen() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<TranslationKey | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function submit() {
     const address = await loadServerAddress();
     if (address === null) {
-      setMessage("Réglez d'abord l'adresse du serveur.");
+      setMessage('common.serverAddressMissing');
       return;
     }
 
     setBusy(true);
-    setMessage('Connexion…');
+    setMessage('login.pending');
     const result = await login(address, email.trim(), password);
     setBusy(false);
 
@@ -43,14 +45,14 @@ export default function LoginScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: 'Connexion' }} />
+      <Stack.Screen options={{ title: t('login.screenTitle') }} />
       <Text accessibilityRole="header" style={styles.title}>
-        Se connecter
+        {t('login.title')}
       </Text>
 
-      <Text style={styles.label}>Email</Text>
+      <Text style={styles.label}>{t('common.email')}</Text>
       <TextInput
-        accessibilityLabel="Email"
+        accessibilityLabel={t('common.email')}
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -59,9 +61,9 @@ export default function LoginScreen() {
         style={styles.input}
       />
 
-      <Text style={styles.label}>Mot de passe</Text>
+      <Text style={styles.label}>{t('login.password')}</Text>
       <TextInput
-        accessibilityLabel="Mot de passe"
+        accessibilityLabel={t('login.password')}
         value={password}
         onChangeText={setPassword}
         onSubmitEditing={submit}
@@ -72,7 +74,7 @@ export default function LoginScreen() {
 
       {/* Toujours affiché, même vide : TalkBack n'annonce que les changements d'une zone déjà présente. */}
       <Text accessibilityLiveRegion="polite" style={styles.message}>
-        {message}
+        {message === null ? '' : t(message)}
       </Text>
 
       <Pressable
@@ -82,14 +84,14 @@ export default function LoginScreen() {
         onPress={submit}
         style={styles.button}
       >
-        <Text style={styles.buttonText}>Se connecter</Text>
+        <Text style={styles.buttonText}>{t('login.submit')}</Text>
       </Pressable>
 
       <Link href="/register" replace style={styles.link}>
-        Pas encore de compte ? Créer un compte
+        {t('login.toRegister')}
       </Link>
       <Link href="/settings" style={styles.link}>
-        Régler l'adresse du serveur
+        {t('common.settingsLink')}
       </Link>
     </ScrollView>
   );
