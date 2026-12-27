@@ -1,0 +1,89 @@
+{
+  "common": {
+    "email": "Email",
+    "settingsLink": "Réglages : adresse du serveur et langue",
+    "serverAddressMissing": "Réglez d'abord l'adresse du serveur.",
+    "unreachable": "Serveur injoignable. Vérifiez l'adresse du serveur.",
+    "serverError": "Le serveur a renvoyé une erreur. Réessayez plus tard."
+  },
+  "language": {
+    "title": "Langue",
+    "fr": "Français",
+    "en": "English"
+  },
+  "login": {
+    "screenTitle": "Connexion",
+    "title": "Se connecter",
+    "password": "Mot de passe",
+    "submit": "Se connecter",
+    "pending": "Connexion…",
+    "toRegister": "Pas encore de compte ? Créer un compte",
+    "errors": {
+      "invalidInput": "Saisissez un email valide et votre mot de passe.",
+      "wrongCredentials": "Email ou mot de passe incorrect, ou compte pas encore confirmé (voir le lien reçu par email)."
+    }
+  },
+  "register": {
+    "screenTitle": "Inscription",
+    "title": "Créer un compte",
+    "password": "Mot de passe (12 caractères minimum)",
+    "passwordLabel": "Mot de passe, 12 caractères minimum",
+    "submit": "Créer le compte",
+    "pending": "Création du compte…",
+    "success": "Compte créé. Confirmez votre adresse avec le lien reçu par email, puis connectez-vous.",
+    "confirmationLink": "Lien de confirmation (développement) : {{url}}",
+    "toLogin": "Déjà un compte ? Se connecter",
+    "errors": {
+      "invalidInput": "Saisissez un email valide et un mot de passe de 12 caractères minimum.",
+      "wrongCredentials": "Le serveur a refusé la demande."
+    }
+  },
+  "home": {
+    "connectedAs": "Connecté en tant que {{email}}.",
+    "connected": "Vous êtes connecté.",
+    "server": "Serveur : {{address}}",
+    "noServer": "aucun",
+    "workflowsTitle": "Mes workflows",
+    "empty": "Aucun workflow. Créez-en un depuis le site web.",
+    "enabled": "Activé",
+    "disabled": "Désactivé",
+    "logout": "Se déconnecter",
+    "logoutPending": "Déconnexion…",
+    "errors": {
+      "notFound": "Ce workflow n'existe plus. Tirez vers le bas pour mettre la liste à jour.",
+      "unreachable": "Serveur injoignable. Tirez vers le bas pour réessayer.",
+      "serverError": "Erreur du serveur. Réessayez plus tard."
+    }
+  },
+  "settings": {
+    "screenTitle": "Réglages",
+    "addressTitle": "Adresse du serveur",
+    "addressHelp": "Adresse du serveur AREA, port compris. Exemple : {{example}}",
+    "addressLabel": "Adresse du serveur",
+    "addressHint": "Exemple : {{example}}",
+    "test": "Tester la connexion",
+    "testing": "Test de la connexion…",
+    "save": "Enregistrer",
+    "saved": "Adresse enregistrée.",
+    "saveFailed": "L'adresse n'a pas pu être enregistrée.",
+    "addressErrors": {
+      "empty": "Saisissez l'adresse du serveur.",
+      "invalid": "Cette adresse n'est pas valide.",
+      "scheme": "L'adresse doit commencer par http:// ou https://.",
+      "httpsRequired": "http:// n'est accepté que pour une adresse du réseau local (192.168.x.x, 10.x.x.x…). Utilisez https://.",
+      "credentials": "L'adresse ne doit contenir ni identifiant ni mot de passe.",
+      "query": "L'adresse ne doit contenir ni « ? » ni « # »."
+    },
+    "health": {
+      "ok": "Connexion réussie : le serveur est joignable.",
+      "databaseDown": "Le serveur répond, mais sa base de données est indisponible.",
+      "unexpected": "Quelque chose répond à cette adresse, mais ce n'est pas le serveur AREA. Vérifiez le port.",
+      "unreachable": "Serveur injoignable. Vérifiez l'adresse, et que le téléphone est sur le même réseau que le serveur.",
+      "timeout": "Le serveur n'a pas répondu en {{seconds}} secondes."
+    }
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "home": "Retour à l'accueil"
+  }
+}
