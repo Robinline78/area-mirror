@@ -50,6 +50,29 @@ gardées dans un volume : `docker compose down` les conserve, `docker compose do
 Sans email configuré dans `.env`, l'inscription renvoie le lien de confirmation dans sa réponse
 (`NODE_ENV=development`). Chaque variable est décrite dans `.env.example`.
 
+## Données de démonstration
+
+Une fois la stack démarrée, une commande crée un compte de démo et trois workflows :
+
+```sh
+docker compose exec server npm run seed
+```
+
+Se connecter ensuite avec `demo@area.local` et le mot de passe `demo-area-2026` (ou la valeur de
+`DEMO_PASSWORD`).
+
+| Workflow | Contenu | Activé |
+|---|---|---|
+| Démo – Battement chaque minute | Timer → Echo ; l'historique se remplit seul en deux minutes environ | oui |
+| Démo – Rappel du matin | Timer à 09:00 → Discord | avec un webhook |
+| Démo – Point toutes les 15 minutes | Timer → Echo → condition « heure pile ? » → Discord ou Echo | avec un webhook |
+
+Pour activer les workflows Discord, renseigner `DEMO_DISCORD_WEBHOOK_URL` dans `.env`, relancer
+`docker compose up -d server`, puis la commande de seed.
+
+Relancer la commande remet le mot de passe du compte et ces trois workflows dans leur état
+d'origine, sans toucher aux autres workflows ni à l'historique.
+
 ## Application Android
 
 Le service `mobile` construit l'APK puis s'arrête : le fichier arrive dans `apk/area.apk`. Le
