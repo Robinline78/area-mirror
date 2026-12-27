@@ -24,6 +24,9 @@ contrat OpenAPI JSON sur `/openapi.json`.
 
 Le serveur écoute sur le port `3000` (ou `PORT`).
 
+Pour remplir la base avec un compte et des workflows de démo :
+`npm run build && npm run seed` (voir le [README principal](../README.md#données-de-démonstration)).
+
 ## Routes
 
 - `GET /health` vérifie l'accès à PostgreSQL. Répond `200` si l'API et la base

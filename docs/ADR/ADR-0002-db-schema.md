@@ -91,3 +91,12 @@ Le sujet borne la forme d'un workflow : une chaîne linéaire (trigger puis réa
 - 1, 4 ou 50 réactions ne sont qu'un nombre de lignes : aucun maximum structurel.
 - L'ordre d'exécution se lit directement avec `ORDER BY branch, position`.
 - Des conditions imbriquées ou des branches qui se rejoignent demanderaient de passer à un graphe.
+
+## Données de démonstration (ajout du 27-12-2026)
+
+Une commande (`npm run seed`) remplit une base vide avec un compte confirmé et quelques workflows.
+
+- **Les workflows passent par `WorkflowsService`**, pas par du SQL : ils respectent les mêmes règles qu'un workflow enregistré depuis le web. Un script SQL a été écarté, il pourrait insérer un workflow invalide.
+- **Relancer la commande remet les workflows de démo dans leur état d'origine.** Ils sont retrouvés par leur nom et mis à jour, pas supprimés puis recréés : leurs runs gardent ainsi leur lien `workflowId` ([ADR-0008](ADR-0008-runs-immuables.md)). Les autres workflows du compte ne sont pas touchés.
+- **Aucun faux run n'est inséré** : il fausserait les métriques et ne pourrait plus être supprimé (ADR-0008).
+- Limite : un workflow de démo renommé n'est plus reconnu, la commande en crée un nouveau.

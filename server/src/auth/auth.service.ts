@@ -4,13 +4,16 @@ import {
   UnauthorizedException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { EmailService } from './email.service.js';
+import {
+  hashPassword,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  verifyPassword,
+} from './password.js';
 
-const PASSWORD_HASH_BYTES = 64;
-const PASSWORD_MIN_LENGTH = 12;
-const PASSWORD_MAX_LENGTH = 128;
 const CONFIRMATION_TTL_MS = 24 * 60 * 60 * 1000;
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const GENERIC_REGISTER_MESSAGE =
@@ -32,14 +35,14 @@ export class AuthService {
       if (
         !existing.confirmedAt &&
         existing.passwordHash &&
-        (await this.verifyPassword(password, existing.passwordHash))
+        (await verifyPassword(password, existing.passwordHash))
       ) {
         return this.issueConfirmation(existing.id, email);
       }
       return { message: GENERIC_REGISTER_MESSAGE };
     }
 
-    const passwordHash = await this.hashPassword(password);
+    const passwordHash = await hashPassword(password);
     let user;
     try {
       user = await this.prisma.user.create({
@@ -54,7 +57,7 @@ export class AuthService {
       if (
         !racedUser.confirmedAt &&
         racedUser.passwordHash &&
-        (await this.verifyPassword(password, racedUser.passwordHash))
+        (await verifyPassword(password, racedUser.passwordHash))
       ) {
         return this.issueConfirmation(racedUser.id, email);
       }
@@ -122,7 +125,7 @@ export class AuthService {
     if (
       !user?.passwordHash ||
       !user.confirmedAt ||
-      !(await this.verifyPassword(body.password, user.passwordHash))
+      !(await verifyPassword(body.password, user.passwordHash))
     ) {
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -203,48 +206,6 @@ export class AuthService {
         ? { confirmationUrl }
         : {}),
     };
-  }
-
-  private async hashPassword(password: string) {
-    const salt = randomBytes(16).toString('hex');
-    const hash = await this.deriveKey(password, salt);
-    return `scrypt$${salt}$${hash.toString('hex')}`;
-  }
-
-  private async verifyPassword(password: string, encoded: string) {
-    const [algorithm, salt, hash, extra] = encoded.split('$');
-    if (
-      algorithm !== 'scrypt' ||
-      !salt ||
-      !hash ||
-      extra !== undefined ||
-      !/^[\da-f]{128}$/i.test(hash)
-    ) {
-      return false;
-    }
-
-    try {
-      const expected = Buffer.from(hash, 'hex');
-      const actual = await this.deriveKey(password, salt);
-      return timingSafeEqual(actual, expected);
-    } catch {
-      return false;
-    }
-  }
-
-  private deriveKey(password: string, salt: string) {
-    return new Promise<Buffer>((resolve, reject) => {
-      scrypt(
-        password,
-        salt,
-        PASSWORD_HASH_BYTES,
-        { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 },
-        (error, derivedKey) => {
-          if (error) reject(error);
-          else resolve(derivedKey);
-        },
-      );
-    });
   }
 
   private hashToken(token: string) {
