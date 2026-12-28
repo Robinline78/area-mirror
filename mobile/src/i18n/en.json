@@ -1,0 +1,89 @@
+{
+  "common": {
+    "email": "Email",
+    "settingsLink": "Settings: server address and language",
+    "serverAddressMissing": "Set the server address first.",
+    "unreachable": "Server unreachable. Check the server address.",
+    "serverError": "The server returned an error. Try again later."
+  },
+  "language": {
+    "title": "Language",
+    "fr": "Français",
+    "en": "English"
+  },
+  "login": {
+    "screenTitle": "Sign in",
+    "title": "Sign in",
+    "password": "Password",
+    "submit": "Sign in",
+    "pending": "Signing in…",
+    "toRegister": "No account yet? Create one",
+    "errors": {
+      "invalidInput": "Enter a valid email and your password.",
+      "wrongCredentials": "Wrong email or password, or account not confirmed yet (see the link sent by email)."
+    }
+  },
+  "register": {
+    "screenTitle": "Sign up",
+    "title": "Create an account",
+    "password": "Password (at least 12 characters)",
+    "passwordLabel": "Password, at least 12 characters",
+    "submit": "Create the account",
+    "pending": "Creating the account…",
+    "success": "Account created. Confirm your address with the link sent by email, then sign in.",
+    "confirmationLink": "Confirmation link (development): {{url}}",
+    "toLogin": "Already have an account? Sign in",
+    "errors": {
+      "invalidInput": "Enter a valid email and a password of at least 12 characters.",
+      "wrongCredentials": "The server refused the request."
+    }
+  },
+  "home": {
+    "connectedAs": "Signed in as {{email}}.",
+    "connected": "You are signed in.",
+    "server": "Server: {{address}}",
+    "noServer": "none",
+    "workflowsTitle": "My workflows",
+    "empty": "No workflows. Create one on the website.",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "logout": "Sign out",
+    "logoutPending": "Signing out…",
+    "errors": {
+      "notFound": "This workflow no longer exists. Pull down to refresh the list.",
+      "unreachable": "Server unreachable. Pull down to try again.",
+      "serverError": "Server error. Try again later."
+    }
+  },
+  "settings": {
+    "screenTitle": "Settings",
+    "addressTitle": "Server address",
+    "addressHelp": "Address of the AREA server, including the port. Example: {{example}}",
+    "addressLabel": "Server address",
+    "addressHint": "Example: {{example}}",
+    "test": "Test the connection",
+    "testing": "Testing the connection…",
+    "save": "Save",
+    "saved": "Address saved.",
+    "saveFailed": "The address could not be saved.",
+    "addressErrors": {
+      "empty": "Enter the server address.",
+      "invalid": "This address is not valid.",
+      "scheme": "The address must start with http:// or https://.",
+      "httpsRequired": "http:// is only accepted for a local network address (192.168.x.x, 10.x.x.x…). Use https://.",
+      "credentials": "The address must not contain a username or password.",
+      "query": "The address must not contain “?” or “#”."
+    },
+    "health": {
+      "ok": "Connection successful: the server is reachable.",
+      "databaseDown": "The server responds, but its database is unavailable.",
+      "unexpected": "Something responds at this address, but it is not the AREA server. Check the port.",
+      "unreachable": "Server unreachable. Check the address, and that the phone is on the same network as the server.",
+      "timeout": "The server did not respond within {{seconds}} seconds."
+    }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "home": "Back to home"
+  }
+}
