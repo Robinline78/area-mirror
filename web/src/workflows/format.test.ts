@@ -17,10 +17,10 @@ describe('format Duration', () => {
 
 describe('requestError', () => {
   it('log in again on 401', () => {
-    expect(requestError(401)).toBe('Session expired: log in again.');
+    expect(requestError(401)).toBe('Session expirée : reconnecte-toi.');
   });
 
   it('default message when server not answer', () => {
-    expect(requestError(undefined)).toBe("Can't reach the server. Try again later.");
+    expect(requestError(undefined)).toBe("Impossible de joindre le serveur. Réessaie plus tard.");
   });
 });
