@@ -11,6 +11,18 @@ export function Layout() {
     signOut();
   }
 
+  async function linkGoogle() {
+    const token = session?.token;
+    if (!token) return;
+    const response = await fetch(`${import.meta.env.VITE_API_URL ?? 'http://localhost:3000'}/auth/oidc/google/link`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) return;
+    const result = await response.json() as { authorizationUrl: string };
+    window.location.assign(result.authorizationUrl);
+  }
+
   return (
     <>
       <nav>
@@ -19,6 +31,7 @@ export function Layout() {
           <>
             <Link to="/workflows">Mes workflows</Link> <Link to="/workflows/new">Nouveau workflow</Link>{' '}
             {session.email}{' '}
+            <button type="button" onClick={linkGoogle}>Lier Google</button>{' '}
             <button type="button" onClick={logout}>
               Se déconnecter
             </button>
