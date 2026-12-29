@@ -87,6 +87,11 @@ users 1 ──── 0..N external_identities
 - À la connexion OIDC, le serveur cherche la ligne `(provider, sub)` :
   trouvée, il connecte le `userId` associé ; absente, il crée un compte ou lie
   l'identité au compte déjà connecté.
+- Le flux Google utilise `state` à usage unique, PKCE et `nonce`. Le callback
+  valide la signature RS256 du jeton d'identité avec les clés publiques Google,
+  puis vérifie `iss`, `aud`, `exp`, `iat` et `nonce`. Le code de connexion AREA
+  rendu au web est à usage unique et expire après deux minutes ; il est échangé
+  contre le Bearer via `POST /auth/oidc/exchange`.
 
 Règles de conception :
 
@@ -95,7 +100,9 @@ Règles de conception :
 - **Pas de liaison automatique par email.** Si un login OIDC arrive avec l'email
   d'un compte local existant, l'identité n'est pas rattachée silencieusement à ce
   compte : quiconque contrôle cet email chez le fournisseur pourrait sinon prendre
-  le compte. La liaison se fait depuis une session déjà authentifiée.
+  le compte. La connexion est refusée avec une indication de se connecter au
+  compte AREA puis de lancer « Lier Google ». La liaison se fait depuis une
+  session déjà authentifiée.
 - **Le doublon est refusé par la base, pas par le code.** Le serveur insère
   directement et traduit l'erreur Prisma `P2002` en réponse `409 Conflict`.
   Une vérification préalable (« lire puis insérer ») laisserait une course entre
