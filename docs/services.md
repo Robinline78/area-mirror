@@ -70,8 +70,37 @@ de changement incompatible de structure, mineure pour un ajout compatible et
 corrective pour une clarification sans changement de structure. Le test du
 contrat vérifie que le endpoint contient aussi tout nouveau service enregistré.
 
-Le catalogue ne fait pas encore le flux OAuth (connexion et rafraîchissement
-du token) ; la planification des polls est faite par les hooks.
+## Connexion OAuth 2.0 d'un utilisateur
+
+Les services OAuth déclarent leur configuration serveur dans `oauth` : URL
+d'autorisation, URL d'échange, identifiants client, URI de retour, portées,
+PKCE et révocation facultative. Ces informations ne sont pas exposées par
+`about.json`.
+
+1. Le client connecté appelle `POST /services/:serviceId/oauth/authorize`
+   avec son jeton de session AREA. Le serveur crée un `state` aléatoire à
+   usage unique (et un vérificateur PKCE si activé), puis retourne
+   `authorizationUrl` ; le client ouvre cette URL dans le navigateur.
+2. Le fournisseur revient sur `GET /services/oauth/callback/:serviceId`. Le
+   serveur vérifie et consomme le `state`, échange le code et stocke les
+   jetons. Il redirige ensuite le navigateur vers `WEB_APP_URL` avec
+   `oauth=connected` ou `oauth=error`.
+3. `GET /services/:serviceId/subscription` retourne seulement l'état de la
+   connexion et l'expiration, jamais les jetons. Les hooks et réactions
+   rafraîchissent un jeton proche de son expiration avant de l'utiliser.
+4. `DELETE /services/:serviceId/subscription` déconnecte le service, supprime
+   les jetons locaux et demande leur révocation au fournisseur si elle est
+   configurée.
+
+Pour GitHub, renseigner `GITHUB_OAUTH_CLIENT_ID`,
+`GITHUB_OAUTH_CLIENT_SECRET` et `GITHUB_OAUTH_REDIRECT_URI` dans le `.env` à la
+racine. L'URI locale par défaut est
+`http://localhost:3000/services/oauth/callback/github`. Appliquer les migrations
+Prisma avant de démarrer le backend.
+
+Les jetons sont stockés en clair dans la base selon la décision MVP de
+[ADR-0002](ADR/ADR-0002-db-schema.md) ; ils ne sont jamais renvoyés aux clients
+ni écrits dans les logs.
 
 Le connecteur Discord (`discord.send_webhook_message`) est un exemple de
 réaction sans OAuth : il envoie un message via une URL de webhook Discord.

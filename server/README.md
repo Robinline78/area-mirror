@@ -42,6 +42,16 @@ Le serveur écoute sur le port `3000` (ou `PORT`).
   Bearer est valide, sinon `401`.
 - `POST /auth/logout` révoque le Bearer courant ; toute requête protégée faite
   ensuite avec ce jeton est refusée.
+- `POST /services/:serviceId/oauth/authorize` est protégé par le Bearer AREA et
+  renvoie l'URL OAuth à ouvrir dans le navigateur.
+- `GET /services/oauth/callback/:serviceId` reçoit le callback public du
+  fournisseur, consomme le `state` à usage unique et redirige vers le web.
+- `GET /services/:serviceId/subscription` et `DELETE /services/:serviceId/subscription`
+  sont protégés ; ils consultent ou révoquent la connexion sans exposer les tokens.
+  Les tokens expirés sont rafraîchis automatiquement avant les hooks et réactions.
+
+Pour GitHub, configurer `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`
+et `GITHUB_OAUTH_REDIRECT_URI` (voir `.env.example` à la racine).
 
 Les mots de passe sont hachés avec scrypt et un sel aléatoire. Les codes de
 confirmation ne sont stockés qu'en SHA-256 ; ils ne sont ni des mots de passe ni
