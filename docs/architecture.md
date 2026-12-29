@@ -31,7 +31,7 @@ flowchart LR
 
 | Composant | Rôle | Code |
 |---|---|---|
-| API | Inscription, session, CRUD des workflows, `about.json`. Valide un workflow avant de l'enregistrer | `server/src/auth/`, `server/src/workflows/workflows.controller.ts`, `server/src/services/about/` |
+| API | Inscription, session, OAuth des services, CRUD des workflows, `about.json`. Valide un workflow avant de l'enregistrer | `server/src/auth/`, `server/src/services/oauth/`, `server/src/workflows/workflows.controller.ts`, `server/src/services/about/` |
 | Catalogue des services | Liste les services, leurs Actions (`poll`) et REActions (`run`), leurs paramètres et leurs sorties | `server/src/services/` ([guide](services.md)) |
 | Hooks | Interrogent le trigger de chaque workflow activé, sans client ouvert, et dédupliquent les événements | `server/src/workflows/hooks/` ([ADR-0006](ADR/ADR-0006-hooks.md)) |
 | Exécuteur | Parcourt les nœuds, substitue les key paths, évalue la condition, lance les réactions | `server/src/workflows/engine/`, `server/src/workflows/executor.service.ts` |
@@ -68,7 +68,7 @@ Les règles de structure (un seul trigger, au plus une condition en fin de `MAIN
 2. **Run.** Pour un nouvel événement, l'exécuteur crée un `WorkflowRun` en `RUNNING`. Le contexte d'exécution commence par `{ trigger: <payload de l'événement> }`.
 3. **Nœuds de `MAIN`**, dans l'ordre des positions. Pour chaque nœud :
     1. les `{{ chemin }}` de ses paramètres sont remplacés par les valeurs du contexte. Aucun code n'est évalué ;
-    2. une réaction est lancée par le catalogue, avec le token OAuth de l'utilisateur si le service en demande un et un timeout de 30 s ;
+    2. le token OAuth de l'utilisateur est rafraîchi si nécessaire, puis une réaction est lancée par le catalogue avec ce token si le service en demande un et un timeout de 30 s ;
     3. sa sortie est ajoutée au contexte sous sa `key`, pour les nœuds suivants.
 4. **Condition.** Le dernier nœud de `MAIN`, s'il y en a une, compare deux valeurs avec un opérateur pris dans une liste fermée, puis choisit `THEN` ou `ELSE`.
 5. **Branche choisie**, dans l'ordre des positions, de la même façon. L'autre branche n'est jamais exécutée.
@@ -85,7 +85,7 @@ Chaque nœud produit un `run_step` : créé en `RUNNING` avant le nœud, complé
 | Le service renvoie une erreur | Step et run `FAILED`, run arrêté |
 | La réaction dépasse 30 s | `FAILED`, « Timed out after 30000 ms » ; l'appel HTTP est annulé |
 | Le service est désactivé par un admin | `FAILED`, « Service X is disabled » |
-| Le compte OAuth est absent, révoqué ou son token expiré | `FAILED`, « Reconnect your X account » ; le service n'est pas appelé |
+| Le compte OAuth est absent, révoqué ou son token ne peut pas être rafraîchi | `FAILED`, « Reconnect your X account » ; le service n'est pas appelé |
 | Un paramètre est invalide après substitution, ou la réaction renvoie une sortie non déclarée | `FAILED`, avec le message du catalogue |
 | Opérateur de condition invalide | `FAILED` |
 | Erreur interne (échec d'une écriture de l'historique) | Run `FAILED`, « Internal error while running the workflow » |

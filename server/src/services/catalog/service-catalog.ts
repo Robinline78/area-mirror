@@ -86,6 +86,10 @@ export class ServiceCatalog {
     return service && { id: service.id, auth: service.auth };
   }
 
+  serviceDefinitionOf(id: string): ServiceDefinition | undefined {
+    return this.services.get(id);
+  }
+
   validateParams(type: string, params: unknown): void {
     const node = this.nodes.get(type);
     if (!node) throw new ServiceCatalogError(`Unknown service type: ${type}`);
