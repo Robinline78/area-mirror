@@ -68,11 +68,36 @@ export interface ServiceReaction extends ServiceNodeDefinition {
 /** 'oauth2': the engine passes the user's token and fails the step if the account is not connected. */
 export type ServiceAuth = 'oauth2' | 'none';
 
+export type OAuthClientAuthMethod =
+  'client_secret_post' | 'client_secret_basic';
+
+export interface OAuthRevocationConfig {
+  url: string;
+  method?: 'POST' | 'DELETE';
+  clientAuth?: OAuthClientAuthMethod;
+  bodyFormat?: 'form' | 'json';
+  tokenField?: string;
+}
+
+/** OAuth authorization-code settings for a service. Client secrets stay server-side. */
+export interface OAuthProviderConfig {
+  authorizationUrl: string;
+  tokenUrl: string;
+  clientId: string;
+  clientSecret?: string;
+  redirectUri: string;
+  scopes?: readonly string[];
+  pkce?: boolean;
+  tokenAuthMethod?: OAuthClientAuthMethod;
+  revocation?: OAuthRevocationConfig;
+}
+
 export interface ServiceDefinition {
   id: string;
   name: string;
   description?: string;
   auth: ServiceAuth;
+  oauth?: OAuthProviderConfig;
   actions: readonly ServiceAction[];
   reactions: readonly ServiceReaction[];
 }

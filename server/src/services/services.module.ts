@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ServiceCatalog } from './catalog/service-catalog.js';
 import { discordService } from './discord/discord.service.js';
 import { echoService } from './examples/echo.service.js';
+import { githubService } from './examples/github.service.js';
 import { timerService } from './timer/timer.service.js';
 
 @Module({
@@ -9,7 +10,12 @@ import { timerService } from './timer/timer.service.js';
     {
       provide: ServiceCatalog,
       useFactory: () =>
-        new ServiceCatalog([echoService, timerService, discordService]),
+        new ServiceCatalog([
+          echoService,
+          timerService,
+          discordService,
+          githubService,
+        ]),
     },
   ],
   exports: [ServiceCatalog],

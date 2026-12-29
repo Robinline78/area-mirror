@@ -5,6 +5,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { ServicesModule } from './services/services.module.js';
 import { WorkflowsModule } from './workflows/workflows.module.js';
 import { AboutModule } from './services/about/about.module.js';
+import { OAuthModule } from './services/oauth/oauth.module.js';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { AboutModule } from './services/about/about.module.js';
     AuthModule,
     ServicesModule,
     AboutModule,
+    OAuthModule,
     WorkflowsModule,
   ],
 })
