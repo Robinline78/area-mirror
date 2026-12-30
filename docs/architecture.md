@@ -36,6 +36,7 @@ flowchart LR
 | Hooks | Interrogent le trigger de chaque workflow activé, sans client ouvert, et dédupliquent les événements | `server/src/workflows/hooks/` ([ADR-0006](ADR/ADR-0006-hooks.md)) |
 | Exécuteur | Parcourt les nœuds, substitue les key paths, évalue la condition, lance les réactions | `server/src/workflows/engine/`, `server/src/workflows/executor.service.ts` |
 | Historique | Enregistre chaque run et chaque nœud, sans le contenu des données ; supprime le détail après 7 jours | `server/src/workflows/history/` ([ADR-0007](ADR/ADR-0007-historique-executions.md)) |
+| Métriques | Publie les totaux des exécutions pour Prometheus, calculés depuis PostgreSQL à chaque lecture | `server/src/metrics/` ([ADR-0009](ADR/ADR-0009-metriques.md)) |
 | PostgreSQL | Utilisateurs, abonnements, workflows, hooks, événements, exécutions, via Prisma | `server/prisma/schema.prisma` ([ADR-0002](ADR/ADR-0002-db-schema.md)) |
 
 Docker Compose lance `db` (PostgreSQL), `server` (port 3000, OpenAPI sur `/openapi.json`, Swagger sur `/docs`), `web` (port 8080) et `mobile`, qui construit l'APK dans `apk/area.apk` puis s'arrête.
@@ -114,3 +115,4 @@ Le run et chaque step ne gardent que le **message** de l'erreur, limité à 500 
 | Hooks et déduplication | [ADR-0006](ADR/ADR-0006-hooks.md) |
 | Historique et données personnelles | [ADR-0007](ADR/ADR-0007-historique-executions.md) |
 | Runs terminés jamais réécrits | [ADR-0008](ADR/ADR-0008-runs-immuables.md) |
+| Métriques et requêtes Prometheus | [metriques.md](metriques.md) |

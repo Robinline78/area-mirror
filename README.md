@@ -42,6 +42,7 @@ docker compose up --build
 | Documentation de l'API | http://localhost:3000/docs |
 | Contrat OpenAPI | http://localhost:3000/openapi.json |
 | Catalogue des services (`about.json`) | http://localhost:3000/about.json |
+| Métriques Prometheus, avec un jeton ([détail](docs/metriques.md)) | http://localhost:3000/metrics |
 | Application Android | fichier `apk/area.apk` |
 
 Au démarrage, le serveur applique les migrations de la base. Les données de PostgreSQL sont
