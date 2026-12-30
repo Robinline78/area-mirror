@@ -6,6 +6,9 @@ class LoginUserDto {
 
   @ApiProperty({ example: 'alex@example.com', format: 'email' })
   email!: string;
+
+  @ApiProperty({ enum: ['USER', 'ADMIN'] })
+  role!: 'USER' | 'ADMIN';
 }
 
 export class LoginResponseDto {
