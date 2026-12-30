@@ -17,8 +17,9 @@ lire, modifier ou supprimer que ses propres workflows.
 | `GET` | `/workflows/:id/runs?limit=50` | Liste les exécutions récentes (limite de 1 à 100). |
 | `GET` | `/workflows/:id/runs/:runId` | Donne le résultat général et le statut, la durée, la sortie ou l'erreur de chaque nœud. |
 
-Le mobile affiche la liste des workflows et permet de changer leur état avec
-l'interrupteur Activer/Désactiver. Les détails d'exécution peuvent expirer selon
+Le mobile affiche la liste des workflows, permet de changer leur état avec
+l'interrupteur Activer/Désactiver et montre leurs dernières exécutions, nœud par
+nœud. Les détails d'exécution peuvent expirer selon
 la politique de rétention ; dans ce cas, l'API renvoie `stepsPurged: true`.
 
 La désactivation est appliquée à deux endroits : le poller ne sélectionne que
