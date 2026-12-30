@@ -29,7 +29,8 @@ export function Layout() {
                 Mes workflows
               </NavLink>
               <NavLink to="/workflows/new">Nouveau workflow</NavLink>
-              <span className="topbar-email">{session.email}</span>
+              {session.role === 'ADMIN' && <NavLink to="/admin">Admin</NavLink>}
+              <span className="topbar-email" title={session.email}>{session.email}</span>
               <button type="button" className="topbar-logout" onClick={logout}>
                 Se déconnecter
               </button>

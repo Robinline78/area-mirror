@@ -1,9 +1,11 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
+import type { LoginResponseDto } from '../api/generated';
 
 // jeton session opaque renvoye par POST /auth/login sessionStorage efface a la fermeture de l onglet
 const KEY = 'area.session';
 
-type Session = { token: string; email: string };
+// role only shows the admin link: the server checks it again on each request
+type Session = { token: string; email: string; role: LoginResponseDto['user']['role'] };
 
 function readSession(): Session | null {
   const saved = sessionStorage.getItem(KEY);

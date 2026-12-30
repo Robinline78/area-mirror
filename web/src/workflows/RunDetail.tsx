@@ -1,20 +1,25 @@
 import { useEffect, useState } from 'react';
-import { workflowsControllerGetRun, type RunDetailDto } from '../api/client';
+import { adminControllerGetRun, workflowsControllerGetRun, type RunDetailDto } from '../api/client';
 import { formatDuration, requestError } from './format';
 
-// result of each node of one run
-export function RunDetail({ workflowId, runId }: { workflowId: string; runId: string }) {
+type Props = { workflowId: string; runId: string; ownerId?: string };
+
+// result of each node of one run (ownerId: see RunList)
+export function RunDetail({ workflowId, runId, ownerId }: Props) {
   const [run, setRun] = useState<RunDetailDto>();
   const [error, setError] = useState('');
 
   useEffect(() => {
-    workflowsControllerGetRun({ path: { id: workflowId, runId } }).then(({ data, response }) => {
+    const request = ownerId
+      ? adminControllerGetRun({ path: { id: ownerId, workflowId, runId } })
+      : workflowsControllerGetRun({ path: { id: workflowId, runId } });
+    request.then(({ data, response }) => {
       if (data) 
         setRun(data);
       else
         setError(requestError(response?.status));
     });
-  }, [workflowId, runId]);
+  }, [workflowId, runId, ownerId]);
 
   if (error) 
     return <p role="alert">{error}</p>;

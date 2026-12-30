@@ -1,22 +1,26 @@
 import { useEffect, useState } from 'react';
-import { workflowsControllerListRuns, type RunSummaryDto } from '../api/client';
+import { adminControllerListRuns, workflowsControllerListRuns, type RunSummaryDto } from '../api/client';
 import { formatDate, formatDuration, requestError } from './format';
 import { RunDetail } from './RunDetail';
 
-// last runs of a workflow 1 = new
-export function RunList({ workflowId }: { workflowId: string }) {
+// last runs of a workflow 1 = new (ownerId: an administrator reads the workflow of this user)
+export function RunList({ workflowId, ownerId }: { workflowId: string; ownerId?: string }) {
   const [runs, setRuns] = useState<RunSummaryDto[]>();
   const [error, setError] = useState('');
   const [openRun, setOpenRun] = useState('');
 
   useEffect(() => {
-    workflowsControllerListRuns({ path: { id: workflowId }, query: { limit: 20 } }).then(({ data, response }) => {
+    const query = { limit: 20 };
+    const request = ownerId
+      ? adminControllerListRuns({ path: { id: ownerId, workflowId }, query })
+      : workflowsControllerListRuns({ path: { id: workflowId }, query });
+    request.then(({ data, response }) => {
       if (data) 
         setRuns(data);
       else 
         setError(requestError(response?.status));
     });
-  }, [workflowId]);
+  }, [workflowId, ownerId]);
 
   if (error) 
     return <p role="alert">{error}</p>;
@@ -39,7 +43,7 @@ export function RunList({ workflowId }: { workflowId: string }) {
           >
             Steps
           </button>
-          {openRun === run.id && <RunDetail workflowId={workflowId} runId={run.id} />}
+          {openRun === run.id && <RunDetail workflowId={workflowId} runId={run.id} ownerId={ownerId} />}
         </li>
       ))}
     </ol>

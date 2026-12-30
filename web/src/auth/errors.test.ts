@@ -6,6 +6,10 @@ describe('authErrorMessage', () => {
     expect(authErrorMessage(401)).toContain('mot de passe incorrect');
   });
 
+  it('compte désactivé', () => {
+    expect(authErrorMessage(403)).toContain('désactivé par un administrateur');
+  });
+
   it('longueur minimale du mot de passe', () => {
     expect(authErrorMessage(422)).toContain('12 caractères');
   });
