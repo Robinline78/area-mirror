@@ -98,6 +98,26 @@ racine. L'URI locale par défaut est
 `http://localhost:3000/services/oauth/callback/github`. Appliquer les migrations
 Prisma avant de démarrer le backend.
 
+### Google (Drive, puis Gmail)
+
+Les services Google partagent un client OAuth : `GOOGLE_OAUTH_CLIENT_ID` et
+`GOOGLE_OAUTH_CLIENT_SECRET`. Un nouveau service Google déclare
+`oauth: googleOAuth('<id>', [<portées>])`
+([`google-oauth.ts`](../server/src/services/google/google-oauth.ts)).
+
+Dans [Google Cloud](https://console.cloud.google.com/) :
+
+1. créer un projet, puis l'écran d'autorisation en « Externe », en mode test ;
+2. y ajouter les adresses des utilisateurs de test : les autres comptes sont refusés ;
+3. activer l'API Google Drive ;
+4. créer un client OAuth « Application Web » avec l'URI de retour
+   `http://localhost:3000/services/oauth/callback/drive`.
+
+En mode test, l'accès expire au bout de 7 jours : reconnecter le compte avant une démo.
+
+Drive demande la portée complète `drive`. La portée `drive.file` ne montre que les
+fichiers créés par AREA, pas ceux que l'utilisateur dépose dans son dossier.
+
 Les jetons sont stockés en clair dans la base selon la décision MVP de
 [ADR-0002](ADR/ADR-0002-db-schema.md) ; ils ne sont jamais renvoyés aux clients
 ni écrits dans les logs.

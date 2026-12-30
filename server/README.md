@@ -70,6 +70,8 @@ Le rôle se donne avec `npm run build && npm run admin -- grant <email>`
 
 Pour GitHub, configurer `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`
 et `GITHUB_OAUTH_REDIRECT_URI` (voir `.env.example` à la racine).
+Pour Google Drive, configurer `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` et
+`DRIVE_OAUTH_REDIRECT_URI` ([marche à suivre](../docs/services.md#google-drive-puis-gmail)).
 
 Les mots de passe sont hachés avec scrypt et un sel aléatoire. Les codes de
 confirmation ne sont stockés qu'en SHA-256 ; ils ne sont ni des mots de passe ni
