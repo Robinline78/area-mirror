@@ -1,0 +1,9 @@
+apiVersion: 1
+
+# Le dashboard se modifie dans son fichier JSON, pas dans l'interface : git reste la référence.
+providers:
+  - name: AREA
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
