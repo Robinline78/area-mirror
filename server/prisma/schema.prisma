@@ -7,12 +7,19 @@ datasource db {
   provider = "postgresql"
 }
 
+enum UserRole {
+  USER
+  ADMIN // donné en ligne de commande seulement, voir ADR-0010
+}
+
 model User {
   id                String                  @id @default(uuid())
   email             String                  @unique
   passwordHash      String? // null = account created via OIDC only
   confirmedAt       DateTime? // null = not confirmed
   createdAt         DateTime                @default(now())
+  role              UserRole                @default(USER)
+  disabledAt        DateTime? // null = enabled ; set by an admin
   identities        ExternalIdentity[]
   subscriptions     ServiceSubscription[]
   oauthStates       OAuthAuthorizationState[]
@@ -20,6 +27,7 @@ model User {
   authSessions      AuthSession[]
   confirmationToken EmailConfirmationToken?
   workflowRuns      WorkflowRun[]
+  adminActions      AdminLogEntry[]
 
   @@map("users")
 }
@@ -231,4 +239,29 @@ model RunStep {
 
   @@unique([runId, nodeKey])
   @@map("run_steps")
+}
+
+enum AdminAction {
+  USER_DISABLED
+  USER_ENABLED
+  SERVICE_DISABLED
+  SERVICE_ENABLED
+  ADMIN_GRANTED
+  ADMIN_REVOKED
+}
+
+// Journal des actions d'administration, en ajout seul : un trigger PostgreSQL refuse
+// toute modification et toute suppression (ADR-0010).
+model AdminLogEntry {
+  id          String      @id @default(uuid())
+  actorId     String? // null = commande lancée sur le serveur
+  actor       User?       @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action      AdminAction
+  targetId    String // id de l'utilisateur ou du service, selon l'action
+  targetLabel String // copie au moment de l'action : email ou nom du service
+  createdAt   DateTime    @default(now())
+
+  @@index([createdAt])
+  @@index([targetId, createdAt])
+  @@map("admin_log_entries")
 }
