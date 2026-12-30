@@ -2,63 +2,69 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { workflowsControllerList, workflowsControllerSetEnabled, type WorkflowResponseDto } from '../api/client';
 import { requestError } from '../workflows/format';
-import { RunList } from '../workflows/RunList';
+import { WorkflowCard } from '../workflows/WorkflowCard';
 
-// workflows of the logged in user: enable or disable each one and see its runs
+// workflows of the logged in user
 export function WorkflowsPage() {
   const [workflows, setWorkflows] = useState<WorkflowResponseDto[]>();
   const [error, setError] = useState('');
   const [openId, setOpenId] = useState('');
+  const [busyId, setBusyId] = useState('');
 
   useEffect(() => {
     workflowsControllerList().then(({ data, response }) => {
-      if (data) 
-        setWorkflows(data);
-      else 
-        setError(requestError(response?.status));
+      if (data) setWorkflows(data);
+      else setError(requestError(response?.status));
     });
   }, []);
 
   async function toggle(workflow: WorkflowResponseDto) {
     setError('');
+    setBusyId(workflow.id);
     const { data, response } = await workflowsControllerSetEnabled({
       path: { id: workflow.id },
       body: { enabled: !workflow.enabled },
     });
-    if (data) 
-        setWorkflows((list) => list?.map((w) => (w.id === data.id ? data : w)));
-    else 
-        setError(requestError(response?.status));
+    setBusyId('');
+    if (data) setWorkflows((list) => list?.map((w) => (w.id === data.id ? data : w)));
+    else setError(requestError(response?.status));
   }
-
-  if (!workflows) 
-    return error ? <p role="alert">{error}</p> : <p>Loading…</p>;
 
   return (
     <>
-      <h1>My workflows</h1>
-      {error && <p role="alert">{error}</p>}
-      {workflows.length === 0 ? (
-        <p>
-          No workflow yet. <Link to="/workflows/new">Create one</Link>
+      <div className="page-head">
+        <h1 className="page-title">Mes workflows</h1>
+        {workflows && workflows.length > 0 && (
+          <Link className="btn-arrow glass" to="/workflows/new">
+            Nouveau workflow
+          </Link>
+        )}
+      </div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
         </p>
+      )}
+      {!workflows ? (
+        !error && <p>Chargement…</p>
+      ) : workflows.length === 0 ? (
+        <div className="empty glass">
+          <p>Aucun workflow pour l'instant.</p>
+          <Link className="btn-arrow glass" to="/workflows/new">
+            Créer mon premier workflow
+          </Link>
+        </div>
       ) : (
-        <ul>
+        <ul className="wf-grid">
           {workflows.map((workflow) => (
-            <li key={workflow.id}>
-              <strong>{workflow.name}</strong> : {workflow.enabled ? 'enabled' : 'disabled'}{' '}
-              <button type="button" onClick={() => toggle(workflow)}>
-                {workflow.enabled ? 'Disable' : 'Enable'} {workflow.name}
-              </button>{' '}
-              <button
-                type="button"
-                aria-expanded={openId === workflow.id}
-                onClick={() => setOpenId(openId === workflow.id ? '' : workflow.id)}
-              >
-                Runs of {workflow.name}
-              </button>
-              {openId === workflow.id && <RunList workflowId={workflow.id} />}
-            </li>
+            <WorkflowCard
+              key={workflow.id}
+              workflow={workflow}
+              open={openId === workflow.id}
+              busy={busyId === workflow.id}
+              onToggle={() => toggle(workflow)}
+              onOpen={() => setOpenId(openId === workflow.id ? '' : workflow.id)}
+            />
           ))}
         </ul>
       )}

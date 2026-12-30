@@ -16,8 +16,8 @@ export function formatDate(iso: string): string {
 // request failed messages
 export function requestError(status: number | undefined): string {
   if (status === 401) 
-    return 'Session expired: log in again.';
+    return 'Session expirée : reconnecte-toi.';
   if (status === 404) 
-    return 'Workflow does not exist anymore.';
-  return "Can't reach the server. Try again later.";
+    return "Ce workflow n'existe plus.";
+  return "Impossible de joindre le serveur. Réessaie plus tard.";
 }
