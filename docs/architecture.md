@@ -39,7 +39,7 @@ flowchart LR
 | Métriques | Publie les totaux des exécutions pour Prometheus, calculés depuis PostgreSQL à chaque lecture | `server/src/metrics/` ([ADR-0009](ADR/ADR-0009-metriques.md)) |
 | PostgreSQL | Utilisateurs, abonnements, workflows, hooks, événements, exécutions, via Prisma | `server/prisma/schema.prisma` ([ADR-0002](ADR/ADR-0002-db-schema.md)) |
 
-Docker Compose lance `db` (PostgreSQL), `server` (port 3000, OpenAPI sur `/openapi.json`, Swagger sur `/docs`), `web` (port 8080) et `mobile`, qui construit l'APK dans `apk/area.apk` puis s'arrête.
+Docker Compose lance `db` (PostgreSQL), `server` (port 3000, OpenAPI sur `/openapi.json`, Swagger sur `/docs`), `web` (port 8080) `prometheus` et `grafana` (port 3001) pour la supervision, et `mobile`, qui construit l'APK dans `apk/area.apk` puis s'arrête.
 
 ## Le modèle de workflow
 
