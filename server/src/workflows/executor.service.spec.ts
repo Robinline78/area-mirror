@@ -82,6 +82,7 @@ function setup(
               userId: 'user_1',
               name: 'Daily mail',
               enabled: true,
+              user: { disabledAt: null },
               nodes,
             }
           : options.workflow,
@@ -134,10 +135,23 @@ function setup(
 
 beforeEach(() => mailRun.mockClear());
 
-it('does nothing for a disabled or missing workflow', async () => {
+it('does nothing for a missing or disabled workflow, or a disabled user', async () => {
   for (const workflow of [
     null,
-    { id: 'wf_1', userId: 'user_1', enabled: false, nodes },
+    {
+      id: 'wf_1',
+      userId: 'user_1',
+      enabled: false,
+      user: { disabledAt: null },
+      nodes,
+    },
+    {
+      id: 'wf_1',
+      userId: 'user_1',
+      enabled: true,
+      user: { disabledAt: new Date() },
+      nodes,
+    },
   ]) {
     const { service, prisma } = setup({ workflow });
     await expect(service.run('wf_1', { message: 'hi' })).resolves.toBeNull();
@@ -211,6 +225,7 @@ it('never looks up a subscription for a service without OAuth', async () => {
       id: 'wf_1',
       userId: 'user_1',
       enabled: true,
+      user: { disabledAt: null },
       nodes: nodes.slice(0, 2),
     },
   });

@@ -1,9 +1,9 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Request } from 'express';
-import { AuthService } from './auth.service.js';
+import { AuthService, type SessionUser } from './auth.service.js';
 
 export type AuthenticatedRequest = Request & {
-  auth: { sessionToken: string; user: { id: string; email: string } };
+  auth: { sessionToken: string; user: SessionUser };
 };
 
 @Injectable()

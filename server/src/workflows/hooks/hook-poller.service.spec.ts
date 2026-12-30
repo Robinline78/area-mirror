@@ -47,7 +47,15 @@ const catalog = new ServiceCatalog([
         poll: async () => ({ events: [] }),
       },
     ],
-    reactions: [],
+    reactions: [
+      {
+        type: 'mail.send_mail',
+        name: 'Send a mail',
+        parameters: [],
+        outputs: [],
+        run: async () => ({}),
+      },
+    ],
   },
 ]);
 
@@ -55,6 +63,8 @@ interface FakeWorkflow {
   id: string;
   enabled?: boolean;
   trigger?: { type: string; params: unknown };
+  reactions?: string[];
+  userDisabled?: boolean;
 }
 
 /** Base en mémoire : la contrainte UNIQUE(hookId, externalEventId) est simulée par un Set. */
@@ -69,13 +79,22 @@ function setup(
   const seen = new Set<string>();
   const prisma = {
     workflow: {
-      findMany: vi.fn(async () =>
+      findMany: vi.fn(async ({ where }: { where: object }) =>
         workflows
           .filter((w) => w.enabled !== false)
+          .filter((w) => !('user' in where) || !w.userDisabled)
           .map((w) => ({
             id: w.id,
             userId: 'user_1',
-            nodes: w.trigger ? [w.trigger] : [],
+            nodes: [
+              // Le trigger n'est pas forcément la première ligne rendue par la base.
+              ...(w.reactions ?? []).map((type) => ({
+                kind: 'REACTION',
+                type,
+                params: {},
+              })),
+              ...(w.trigger ? [{ kind: 'TRIGGER', ...w.trigger }] : []),
+            ],
             hook: hooks.get(w.id) ?? null,
           })),
       ),
@@ -120,6 +139,9 @@ function setup(
         where.id === options.disabledService
           ? { id: where.id, disabledAt: new Date() }
           : null,
+      ),
+      findMany: vi.fn(async () =>
+        options.disabledService ? [{ id: options.disabledService }] : [],
       ),
     },
     serviceSubscription: { findUnique: vi.fn(async () => null) },
@@ -275,7 +297,30 @@ describe('failures stay isolated', () => {
     await poller.tick();
 
     expect(poll).not.toHaveBeenCalled();
-    expect(hooks.get('wf_1')?.lastPolledAt).toBeNull();
+    expect(hooks.has('wf_1')).toBe(false);
+  });
+
+  it('does not poll when only a reaction uses a service disabled by an admin', async () => {
+    const poll = vi.fn(async () => ({ events: [event('b')] }));
+    nextPoll = poll;
+    const paused = { ...feed('wf_paused'), reactions: ['mail.send_mail'] };
+    const { poller, hooks } = setup([paused, feed('wf_free')], {
+      disabledService: 'mail',
+    });
+
+    await poller.tick();
+
+    expect(poll).toHaveBeenCalledTimes(1);
+    expect(hooks.has('wf_paused')).toBe(false);
+    expect(hooks.get('wf_free')?.lastPolledAt).toBeInstanceOf(Date);
+  });
+
+  it('does not poll the workflows of a disabled user', async () => {
+    const { poller, prisma } = setup([{ ...feed(), userDisabled: true }]);
+
+    await poller.tick();
+
+    expect(prisma.hook.upsert).not.toHaveBeenCalled();
   });
 
   it('does not poll an oauth2 trigger whose account is not connected', async () => {

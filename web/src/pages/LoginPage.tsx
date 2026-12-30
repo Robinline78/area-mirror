@@ -21,7 +21,7 @@ export function LoginPage() {
     const { data, response } = await authControllerLogin({ body: { email, password } });
     setBusy(false);
     if (data) {
-      signIn({ token: data.sessionToken, email: data.user.email });
+      signIn({ token: data.sessionToken, email: data.user.email, role: data.user.role });
       navigate('/workflows');
     } else {
       setError(authErrorMessage(response?.status));

@@ -36,6 +36,14 @@ describe('login', () => {
     });
   });
 
+  test('403 : compte désactivé par un administrateur', async () => {
+    respond(403, { statusCode: 403, message: 'This account has been disabled' });
+    await expect(login('http://host', 'a@b.fr', 'secret')).resolves.toEqual({
+      ok: false,
+      error: 'disabled',
+    });
+  });
+
   test('422 : email ou mot de passe mal écrit', async () => {
     respond(422, { statusCode: 422 });
     await expect(login('http://host', 'pas-un-email', 'x')).resolves.toEqual({

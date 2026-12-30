@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { HealthModule } from './health/health.module.js';
 import { MetricsModule } from './metrics/metrics.module.js';
@@ -17,6 +18,7 @@ import { OAuthModule } from './services/oauth/oauth.module.js';
     AboutModule,
     OAuthModule,
     WorkflowsModule,
+    AdminModule,
     MetricsModule,
   ],
 })

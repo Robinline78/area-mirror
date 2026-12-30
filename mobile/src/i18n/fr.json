@@ -20,7 +20,8 @@
     "toRegister": "Pas encore de compte ? Créer un compte",
     "errors": {
       "invalidInput": "Saisissez un email valide et votre mot de passe.",
-      "wrongCredentials": "Email ou mot de passe incorrect, ou compte pas encore confirmé (voir le lien reçu par email)."
+      "wrongCredentials": "Email ou mot de passe incorrect, ou compte pas encore confirmé (voir le lien reçu par email).",
+      "disabled": "Ce compte a été désactivé par un administrateur."
     }
   },
   "register": {

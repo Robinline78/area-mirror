@@ -64,6 +64,11 @@ export class AuthController {
     description: 'Identifiants invalides ou compte non confirmé',
     type: ApiErrorResponseDto,
   })
+  @ApiResponse({
+    status: 403,
+    description: 'Compte désactivé par un administrateur',
+    type: ApiErrorResponseDto,
+  })
   @ApiResponse({ status: 422, description: 'Email ou mot de passe invalide', type: ApiErrorResponseDto })
   login(@Body() body: LoginDto) {
     return this.authService.login(body);

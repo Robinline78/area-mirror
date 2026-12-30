@@ -77,6 +77,19 @@ Pour activer les workflows Discord, renseigner `DEMO_DISCORD_WEBHOOK_URL` dans `
 Relancer la commande remet le mot de passe du compte et ces trois workflows dans leur état
 d'origine, sans toucher aux autres workflows ni à l'historique.
 
+## Espace d'administration
+
+Le premier administrateur se nomme depuis le serveur, sur un compte déjà confirmé :
+
+```sh
+docker compose exec server npm run admin -- grant alex@example.com
+```
+
+Se reconnecter ensuite sur le web : le lien « Admin » ouvre `/admin` (comptes, services, journal).
+
+`revoke` retire le rôle. Les deux commandes sont enregistrées dans le journal d'administration
+([ADR-0010](docs/ADR/ADR-0010-administration.md)).
+
 ## Application Android
 
 Le service `mobile` construit l'APK puis s'arrête : le fichier arrive dans `apk/area.apk`. Le

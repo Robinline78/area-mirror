@@ -30,7 +30,8 @@ Un hook détecte les Actions et lance le workflow correspondant sans qu'aucun cl
 | Nouvel événement | Inséré, puis le workflow est exécuté avec son payload |
 | Événement déjà vu | Refusé par la base, rien n'est exécuté |
 | Poll en erreur (paramètres, API, compte à reconnecter) | Journalisé ; le curseur ne bouge pas ; les autres hooks continuent |
-| Service désactivé par un admin | Pas de poll |
+| Service désactivé par un admin, sur le trigger ou une réaction | Pas de poll ; repart de maintenant à la réactivation ([ADR-0010](ADR-0010-administration.md)) |
+| Utilisateur désactivé par un admin | Pas de poll ; repart de maintenant à la réactivation |
 | Crash entre l'insertion et l'exécution | L'événement est perdu (au plus une fois) |
 
 ## Conséquences
