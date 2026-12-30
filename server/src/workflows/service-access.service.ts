@@ -36,6 +36,18 @@ export class ServiceAccess {
     return { accessToken: await this.accessTokenOf(userId, service.id) };
   }
 
+  /** Un workflow dépend d'un service désactivé dès qu'un de ses nœuds l'utilise, même dans une branche. */
+  async usesDisabledService(types: readonly string[]): Promise<boolean> {
+    const serviceIds = new Set(
+      types.flatMap((type) => this.catalog.serviceOf(type)?.id ?? []),
+    );
+    const disabled = await this.prisma.service.findMany({
+      where: { disabledAt: { not: null } },
+      select: { id: true },
+    });
+    return disabled.some(({ id }) => serviceIds.has(id));
+  }
+
   // Fallback for isolated tests and modules that do not import OAuthModule.
   private async accessTokenOf(
     userId: string,
