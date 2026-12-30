@@ -24,7 +24,9 @@ la politique de rétention ; dans ce cas, l'API renvoie `stepsPurged: true`.
 
 La désactivation est appliquée à deux endroits : le poller ne sélectionne que
 les workflows `enabled`, et le moteur refuse une exécution si le workflow a été
-désactivé entre la détection de l'événement et son traitement. Un administrateur
+désactivé entre la détection de l'événement et son traitement. À la réactivation,
+le workflow repart de maintenant : ce qui est arrivé pendant la pause n'est pas
+rattrapé. Un administrateur
 peut aussi arrêter un workflow en désactivant le compte de son propriétaire ou un
 service qu'il utilise ([ADR-0010](ADR/ADR-0010-administration.md)).
 
