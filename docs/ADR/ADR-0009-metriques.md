@@ -20,6 +20,8 @@ SYS-OBS demande le nombre d'exécutions, le taux d'échec et la durée en HTTP, 
 - **Totaux par statut seulement**, sans workflow ni utilisateur : le nombre de séries reste fixe et aucun identifiant ne sort de la base. L'AREA qui échoue le plus se lit sur le web.
 - **`METRICS_TOKEN`** est exigé en `Authorization: Bearer`. Sans cette variable, la route répond 404 : un oubli de configuration ne publie rien.
 - **Taux d'échec = `FAILED / (SUCCEEDED + FAILED)`.** Un run `REJECTED` est une décision humaine, pas une panne.
+- **Prometheus et Grafana démarrent avec la stack**, configurés par les fichiers de `monitoring/`. Grafana n'a pas de volume : tout son contenu est dans git. Leurs ports n'écoutent que sur la machine locale, car Prometheus n'a pas d'authentification.
+- **Le jeton arrive à Prometheus par une `config` Compose**, pas par un `secret` : un secret absent empêche `docker compose up`, alors que la supervision ne doit jamais bloquer le produit.
 
 Métriques et exemples : [metriques.md](../metriques.md).
 
