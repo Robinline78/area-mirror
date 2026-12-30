@@ -18,6 +18,7 @@ export type LoginResult = { ok: true; token: string } | { ok: false; error: Auth
 export type AuthError =
   | 'invalid-input' // 422 : email mal écrit, ou mot de passe trop court
   | 'wrong-credentials' // 401 : mauvais mot de passe, ou compte pas encore confirmé
+  | 'disabled' // 403 : compte désactivé par un administrateur
   | 'unreachable' // pas de réponse du serveur
   | 'server-error'; // toute autre réponse
 
@@ -47,6 +48,7 @@ export async function login(address: string, email: string, password: string): P
   const token = data?.sessionToken;
   if (response.status === 200 && typeof token === 'string') return { ok: true, token };
   if (response.status === 401) return { ok: false, error: 'wrong-credentials' };
+  if (response.status === 403) return { ok: false, error: 'disabled' };
   if (response.status === 422) return { ok: false, error: 'invalid-input' };
   return { ok: false, error: 'server-error' };
 }

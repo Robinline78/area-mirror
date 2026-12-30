@@ -11,6 +11,7 @@ import { formStyles as styles } from '../styles';
 const ERRORS: Record<AuthError, TranslationKey> = {
   'invalid-input': 'register.errors.invalidInput',
   'wrong-credentials': 'register.errors.wrongCredentials', // le serveur ne renvoie pas 401 ici
+  disabled: 'common.serverError', // ni 403
   unreachable: 'common.unreachable',
   'server-error': 'common.serverError',
 };

@@ -20,7 +20,8 @@
     "toRegister": "No account yet? Create one",
     "errors": {
       "invalidInput": "Enter a valid email and your password.",
-      "wrongCredentials": "Wrong email or password, or account not confirmed yet (see the link sent by email)."
+      "wrongCredentials": "Wrong email or password, or account not confirmed yet (see the link sent by email).",
+      "disabled": "This account has been disabled by an administrator."
     }
   },
   "register": {
