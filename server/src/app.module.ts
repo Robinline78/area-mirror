@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module.js';
 import { HealthModule } from './health/health.module.js';
+import { MetricsModule } from './metrics/metrics.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ServicesModule } from './services/services.module.js';
 import { WorkflowsModule } from './workflows/workflows.module.js';
@@ -16,6 +17,7 @@ import { OAuthModule } from './services/oauth/oauth.module.js';
     AboutModule,
     OAuthModule,
     WorkflowsModule,
+    MetricsModule,
   ],
 })
 export class AppModule {}
