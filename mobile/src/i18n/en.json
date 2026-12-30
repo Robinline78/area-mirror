@@ -47,12 +47,31 @@
     "empty": "No workflows. Create one on the website.",
     "enabled": "Enabled",
     "disabled": "Disabled",
+    "openRuns": "View history",
     "logout": "Sign out",
     "logoutPending": "Signing out…",
     "errors": {
       "notFound": "This workflow no longer exists. Pull down to refresh the list.",
       "unreachable": "Server unreachable. Pull down to try again.",
       "serverError": "Server error. Try again later."
+    }
+  },
+  "runs": {
+    "screenTitle": "History",
+    "detailTitle": "Run",
+    "loading": "Loading…",
+    "empty": "No runs yet. The workflow runs when its trigger fires.",
+    "openHint": "Shows the result of each node",
+    "steps": "Nodes run",
+    "stepsPurged": "The details of the nodes were deleted: they are only kept for a few days.",
+    "error": "Error: {{error}}",
+    "notFound": "This workflow or run no longer exists.",
+    "status": {
+      "running": "Running",
+      "suspended": "Waiting for review",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "rejected": "Rejected"
     }
   },
   "settings": {
