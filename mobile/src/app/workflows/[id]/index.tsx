@@ -7,7 +7,7 @@ import { listRuns } from '../../../api/runs';
 import { formatDate } from '../../../runs/format';
 import { RunOutcome } from '../../../runs/RunOutcome';
 import { runStyles as styles } from '../../../runs/styles';
-import { useServerData } from '../../../runs/useServerData';
+import { useServerData } from '../../../useServerData';
 
 // Dernières exécutions d'un workflow, de la plus récente à la plus ancienne.
 export default function RunsScreen() {
