@@ -1,13 +1,26 @@
-import { Link } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { healthControllerCheck } from '../api/client';
 import { useSession } from '../auth/session';
 
-// home: the name and the next step only (sign up / log in, or the workflows)
+// Home: show the next useful step for signed-in and signed-out users.
 export function HomePage() {
   const { session } = useSession();
+  const [searchParams] = useSearchParams();
+  const [status, setStatus] = useState('vérification…');
+
+  useEffect(() => {
+    healthControllerCheck().then(({ response }) =>
+      setStatus(response?.ok ? 'disponible' : 'indisponible'),
+    );
+  }, []);
 
   return (
     <section className="home">
       <h1>Area</h1>
+      {searchParams.get('oidc') === 'linked' && (
+        <p role="status">Compte Google lié.</p>
+      )}
       <div className="home-actions">
         {session ? (
           <>
@@ -29,6 +42,7 @@ export function HomePage() {
           </>
         )}
       </div>
+      <p>Serveur : {status}</p>
     </section>
   );
 }
