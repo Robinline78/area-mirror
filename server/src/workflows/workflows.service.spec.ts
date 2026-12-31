@@ -108,6 +108,34 @@ describe('WorkflowsService', () => {
     }));
   });
 
+  describe('hook restart', () => {
+    const restarted = { upsert: { create: {}, update: { cursor: null, lastPolledAt: null } } };
+    const enableWith = {
+      'the switch': () => service.setEnabled('user-1', 'workflow-1', true),
+      'an edit': () => service.update('user-1', 'workflow-1', validWorkflow),
+    };
+    const writtenData = () => update.mock.calls[0][0].data;
+
+    it.each(Object.entries(enableWith))('restarts from now when %s enables a paused workflow', async (_name, enable) => {
+      findFirst.mockResolvedValueOnce({ id: 'workflow-1', enabled: false });
+      await enable();
+      expect(writtenData()).toMatchObject({ enabled: true, hook: restarted });
+    });
+
+    it.each(Object.entries(enableWith))('keeps the cursor when %s leaves the workflow enabled', async (_name, enable) => {
+      findFirst.mockResolvedValueOnce({ id: 'workflow-1', enabled: true });
+      await enable();
+      expect(writtenData()).toMatchObject({ enabled: true });
+      expect(writtenData()).not.toHaveProperty('hook');
+    });
+
+    it('keeps the cursor when an edit pauses the workflow', async () => {
+      findFirst.mockResolvedValueOnce({ id: 'workflow-1', enabled: true });
+      await service.update('user-1', 'workflow-1', { ...validWorkflow, enabled: false });
+      expect(writtenData()).not.toHaveProperty('hook');
+    });
+  });
+
   it('rejects a non-boolean enabled value', async () => {
     await expect(service.setEnabled('user-1', 'workflow-1', 'false'))
       .rejects.toThrow('Workflow enabled must be a boolean');

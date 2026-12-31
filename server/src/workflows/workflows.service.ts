@@ -6,6 +6,9 @@ import { validateWorkflow, type WorkflowNodeInput } from './engine/saveValidatio
 
 const workflowWithNodes = { nodes: { orderBy: [{ branch: 'asc' as const }, { position: 'asc' as const }] } };
 
+/** Le hook repart de maintenant. Ses événements déjà vus sont gardés : aucun n'est rejoué. */
+const RESTART_HOOK = { hook: { upsert: { create: {}, update: { cursor: null, lastPolledAt: null } } } };
+
 @Injectable()
 export class WorkflowsService {
   constructor(private readonly prisma: PrismaService, private readonly catalog: ServiceCatalog) {}
@@ -48,6 +51,7 @@ export class WorkflowsService {
       data: {
         name: data.name,
         enabled: data.enabled,
+        ...(isReactivation(existing, data.enabled) && RESTART_HOOK),
         nodes: {
           deleteMany: {},
           create: data.nodes.map(toCreateNode),
@@ -64,7 +68,7 @@ export class WorkflowsService {
     const existing = await this.get(userId, id);
     return this.prisma.workflow.update({
       where: { id: existing.id },
-      data: { enabled },
+      data: { enabled, ...(isReactivation(existing, enabled) && RESTART_HOOK) },
       include: workflowWithNodes,
     });
   }
@@ -110,6 +114,11 @@ interface ParsedWorkflow {
   name: string;
   enabled: boolean;
   nodes: WorkflowNodeInput[];
+}
+
+/** Sans remise à zéro, un workflow réactivé traiterait d'un coup tout ce qui est arrivé pendant sa pause. */
+function isReactivation(existing: { enabled: boolean }, enabled: boolean): boolean {
+  return enabled && !existing.enabled;
 }
 
 function toCreateNode(node: WorkflowNodeInput) {

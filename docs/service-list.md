@@ -16,7 +16,7 @@ Pour ajouter un service, voir [services.md](services.md).
 | Discord | Prévenir une équipe dans un salon | URL de webhook | 0, puis 1 | 1 | Réaction disponible, action prévue |
 | ntfy | Recevoir une notification sur son téléphone | Nom d'un sujet | 1 | 1 | Prévu |
 | Gmail | Réagir à un mail, en envoyer, les classer | OAuth2 | 1 | 2 | Prévu |
-| Google Drive | Suivre un dossier, y ranger des fichiers | OAuth2 | 1 | 1 | Prévu |
+| Google Drive | Suivre un dossier, y ranger des fichiers | OAuth2 | 1 | 1 | Disponible |
 | GitHub | Suivre et créer des issues | OAuth2 | 1 | 1 | Prévu |
 
 Le catalogue contient aussi `echo`, un service d'exemple pour les développeurs. Il n'est pas
@@ -42,6 +42,20 @@ Le Timer ne fait que déclencher : il n'a pas de réaction.
 L'utilisateur colle l'URL du webhook de son salon. Cette URL est un secret : elle est masquée dans
 l'historique des exécutions.
 
+### Google Drive (`drive`)
+
+| Type | Identifiant | Paramètres | Valeurs publiées |
+| --- | --- | --- | --- |
+| Action : nouveau fichier dans un dossier | `drive.file_added` | `folder` | `fileId`, `name`, `mimeType`, `url`, `createdAt` |
+| Réaction : créer un fichier texte | `drive.create_file` | `folder`, `name` (255 caractères au plus), `content` | `fileId`, `name`, `url`, `createdAt` |
+
+`folder` est le lien du dossier, son identifiant, ou `root` pour « Mon Drive ».
+
+L'action détecte les fichiers créés ou importés dans le dossier, pas dans ses sous-dossiers. Un
+fichier déplacé depuis un autre dossier n'est pas détecté s'il a été créé avant. Les fichiers
+créés par AREA sont ignorés : sinon, un workflow qui écrit dans le dossier qu'il surveille se
+relancerait sans fin.
+
 ## Prévu pour le rendu final
 
 Les identifiants et les paramètres ci-dessous peuvent encore changer pendant le développement.
@@ -64,8 +78,6 @@ Discord.
 | Gmail | Action : nouveau mail reçu | `gmail.mail_received` | Aucun |
 | Gmail | Réaction : envoyer un mail | `gmail.send_mail` | Destinataire, objet, texte |
 | Gmail | Réaction : ajouter un libellé à un mail | `gmail.add_label` | Mail, libellé |
-| Google Drive | Action : nouveau fichier dans un dossier | `drive.file_added` | Dossier |
-| Google Drive | Réaction : créer un fichier texte | `drive.create_file` | Dossier, nom, contenu |
 | GitHub | Action : nouvelle issue dans un dépôt | `github.issue_opened` | Dépôt |
 | GitHub | Réaction : créer une issue | `github.create_issue` | Dépôt, titre, texte |
 
@@ -78,9 +90,9 @@ Pour un groupe de 4 :
 
 | Exigence | Minimum | Aujourd'hui | Prévu au final |
 | --- | --- | --- | --- |
-| Services | 5 | 2 | 6 |
-| Services avec OAuth2 | La moitié | 0 | 3 |
-| Actions et réactions | 10 | 3 | 13 |
+| Services | 5 | 3 | 6 |
+| Services avec OAuth2 | La moitié | 1 | 3 |
+| Actions et réactions | 10 | 5 | 13 |
 
 Le sujet demande une action et une réaction par service. Le Timer n'a pas de réaction : même
 sans lui, il reste 5 services, dont 3 avec OAuth2, et 11 actions et réactions.
