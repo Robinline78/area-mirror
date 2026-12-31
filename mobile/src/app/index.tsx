@@ -150,6 +150,9 @@ export default function HomeScreen() {
         </View>
       ))}
 
+      <Link href="/services" style={formStyles.link}>
+        {t('home.servicesLink')}
+      </Link>
       <Link href="/settings" style={formStyles.link}>
         {t('common.settingsLink')}
       </Link>

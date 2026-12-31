@@ -49,6 +49,7 @@
     "enabled": "Enabled",
     "disabled": "Disabled",
     "openRuns": "View history",
+    "servicesLink": "My services: connect or disconnect",
     "logout": "Sign out",
     "logoutPending": "Signing out…",
     "errors": {
@@ -74,6 +75,30 @@
       "failed": "Failed",
       "rejected": "Rejected"
     }
+  },
+  "services": {
+    "screenTitle": "Services",
+    "title": "My services",
+    "help": "Connect a service so that your workflows can use it on your behalf.",
+    "status": {
+      "connected": "Connected",
+      "reconnect": "To reconnect: access has expired or was removed",
+      "disconnected": "Not connected",
+      "notNeeded": "No connection needed",
+      "notConfigured": "Not available on this server yet"
+    },
+    "connect": "Connect {{name}}",
+    "reconnect": "Reconnect {{name}}",
+    "disconnect": "Disconnect {{name}}",
+    "pending": "Please wait…",
+    "disconnectQuestion": "Disconnect {{name}}?",
+    "disconnectWarning": "Your workflows that use this service will stop working until you reconnect it.",
+    "cancel": "Cancel",
+    "connected": "{{name}} is connected.",
+    "notFinished": "{{name}} is not connected: the authorization was not completed.",
+    "disconnected": "{{name}} is disconnected.",
+    "notRevoked": "{{name}} is disconnected from AREA, but the service did not confirm that access was removed. You can remove it in your {{name}} account settings.",
+    "browserFailed": "The browser could not be opened."
   },
   "settings": {
     "screenTitle": "Settings",
