@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AboutControllerGetAboutData, AboutControllerGetAboutResponses, AdminControllerGetRunData, AdminControllerGetRunErrors, AdminControllerGetRunResponses, AdminControllerGetUserData, AdminControllerGetUserErrors, AdminControllerGetUserResponses, AdminControllerListLogData, AdminControllerListLogErrors, AdminControllerListLogResponses, AdminControllerListRunsData, AdminControllerListRunsErrors, AdminControllerListRunsResponses, AdminControllerListServicesData, AdminControllerListServicesErrors, AdminControllerListServicesResponses, AdminControllerListUsersData, AdminControllerListUsersErrors, AdminControllerListUsersResponses, AdminControllerListWorkflowsData, AdminControllerListWorkflowsErrors, AdminControllerListWorkflowsResponses, AdminControllerSetServiceEnabledData, AdminControllerSetServiceEnabledErrors, AdminControllerSetServiceEnabledResponses, AdminControllerSetUserEnabledData, AdminControllerSetUserEnabledErrors, AdminControllerSetUserEnabledResponses, AuthControllerConfirmEmailData, AuthControllerConfirmEmailErrors, AuthControllerConfirmEmailResponses, AuthControllerLoginData, AuthControllerLoginErrors, AuthControllerLoginResponses, AuthControllerLogoutData, AuthControllerLogoutErrors, AuthControllerLogoutResponses, AuthControllerMeData, AuthControllerMeErrors, AuthControllerMeResponses, AuthControllerRegisterData, AuthControllerRegisterErrors, AuthControllerRegisterResponses, HealthControllerCheckData, HealthControllerCheckErrors, HealthControllerCheckResponses, OAuthControllerAuthorizeData, OAuthControllerAuthorizeErrors, OAuthControllerAuthorizeResponses, OAuthControllerCallbackData, OAuthControllerSubscriptionData, OAuthControllerSubscriptionErrors, OAuthControllerSubscriptionResponses, OAuthControllerUnsubscribeData, OAuthControllerUnsubscribeErrors, OAuthControllerUnsubscribeResponses, WorkflowsControllerCreateData, WorkflowsControllerCreateErrors, WorkflowsControllerCreateResponses, WorkflowsControllerGetData, WorkflowsControllerGetErrors, WorkflowsControllerGetResponses, WorkflowsControllerGetRunData, WorkflowsControllerGetRunErrors, WorkflowsControllerGetRunResponses, WorkflowsControllerListData, WorkflowsControllerListResponses, WorkflowsControllerListRunsData, WorkflowsControllerListRunsErrors, WorkflowsControllerListRunsResponses, WorkflowsControllerRemoveData, WorkflowsControllerRemoveErrors, WorkflowsControllerRemoveResponses, WorkflowsControllerSetEnabledData, WorkflowsControllerSetEnabledErrors, WorkflowsControllerSetEnabledResponses, WorkflowsControllerUpdateData, WorkflowsControllerUpdateErrors, WorkflowsControllerUpdateResponses } from './types.gen';
+import type { AboutControllerGetAboutData, AboutControllerGetAboutResponses, AdminControllerGetRunData, AdminControllerGetRunErrors, AdminControllerGetRunResponses, AdminControllerGetUserData, AdminControllerGetUserErrors, AdminControllerGetUserResponses, AdminControllerListLogData, AdminControllerListLogErrors, AdminControllerListLogResponses, AdminControllerListRunsData, AdminControllerListRunsErrors, AdminControllerListRunsResponses, AdminControllerListServicesData, AdminControllerListServicesErrors, AdminControllerListServicesResponses, AdminControllerListUsersData, AdminControllerListUsersErrors, AdminControllerListUsersResponses, AdminControllerListWorkflowsData, AdminControllerListWorkflowsErrors, AdminControllerListWorkflowsResponses, AdminControllerSetServiceEnabledData, AdminControllerSetServiceEnabledErrors, AdminControllerSetServiceEnabledResponses, AdminControllerSetUserEnabledData, AdminControllerSetUserEnabledErrors, AdminControllerSetUserEnabledResponses, AuthControllerConfirmEmailData, AuthControllerConfirmEmailErrors, AuthControllerConfirmEmailResponses, AuthControllerLoginData, AuthControllerLoginErrors, AuthControllerLoginResponses, AuthControllerLogoutData, AuthControllerLogoutErrors, AuthControllerLogoutResponses, AuthControllerMeData, AuthControllerMeErrors, AuthControllerMeResponses, AuthControllerRegisterData, AuthControllerRegisterErrors, AuthControllerRegisterResponses, HealthControllerCheckData, HealthControllerCheckErrors, HealthControllerCheckResponses, OAuthControllerAuthorizeData, OAuthControllerAuthorizeErrors, OAuthControllerAuthorizeResponses, OAuthControllerCallbackData, OAuthControllerSubscriptionData, OAuthControllerSubscriptionErrors, OAuthControllerSubscriptionResponses, OAuthControllerUnsubscribeData, OAuthControllerUnsubscribeErrors, OAuthControllerUnsubscribeResponses, OidcControllerCallbackData, OidcControllerExchangeData, OidcControllerExchangeErrors, OidcControllerExchangeResponses, OidcControllerLinkData, OidcControllerLinkErrors, OidcControllerLinkResponses, OidcControllerLoginData, WorkflowsControllerCreateData, WorkflowsControllerCreateErrors, WorkflowsControllerCreateResponses, WorkflowsControllerGetData, WorkflowsControllerGetErrors, WorkflowsControllerGetResponses, WorkflowsControllerGetRunData, WorkflowsControllerGetRunErrors, WorkflowsControllerGetRunResponses, WorkflowsControllerListData, WorkflowsControllerListResponses, WorkflowsControllerListRunsData, WorkflowsControllerListRunsErrors, WorkflowsControllerListRunsResponses, WorkflowsControllerRemoveData, WorkflowsControllerRemoveErrors, WorkflowsControllerRemoveResponses, WorkflowsControllerSetEnabledData, WorkflowsControllerSetEnabledErrors, WorkflowsControllerSetEnabledResponses, WorkflowsControllerUpdateData, WorkflowsControllerUpdateErrors, WorkflowsControllerUpdateResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -78,6 +78,37 @@ export const authControllerLogout = <ThrowOnError extends boolean = false>(optio
 });
 
 /**
+ * Commencer une connexion avec Google
+ */
+export const oidcControllerLogin = <ThrowOnError extends boolean = false>(options?: Options<OidcControllerLoginData, ThrowOnError>): RequestResult<unknown, unknown, ThrowOnError> => (options?.client ?? client).get<unknown, unknown, ThrowOnError>({ url: '/auth/oidc/google', ...options });
+
+/**
+ * Callback OIDC de Google
+ */
+export const oidcControllerCallback = <ThrowOnError extends boolean = false>(options?: Options<OidcControllerCallbackData, ThrowOnError>): RequestResult<unknown, unknown, ThrowOnError> => (options?.client ?? client).get<unknown, unknown, ThrowOnError>({ url: '/auth/oidc/callback/google', ...options });
+
+/**
+ * Lier Google au compte AREA connecté
+ */
+export const oidcControllerLink = <ThrowOnError extends boolean = false>(options?: Options<OidcControllerLinkData, ThrowOnError>): RequestResult<OidcControllerLinkResponses, OidcControllerLinkErrors, ThrowOnError> => (options?.client ?? client).post<OidcControllerLinkResponses, OidcControllerLinkErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/auth/oidc/google/link',
+    ...options
+});
+
+/**
+ * Échanger le code OIDC à usage unique contre une session AREA
+ */
+export const oidcControllerExchange = <ThrowOnError extends boolean = false>(options: Options<OidcControllerExchangeData, ThrowOnError>): RequestResult<OidcControllerExchangeResponses, OidcControllerExchangeErrors, ThrowOnError> => (options.client ?? client).post<OidcControllerExchangeResponses, OidcControllerExchangeErrors, ThrowOnError>({
+    url: '/auth/oidc/exchange',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Découvrir les services, actions et réactions disponibles
  */
 export const aboutControllerGetAbout = <ThrowOnError extends boolean = false>(options?: Options<AboutControllerGetAboutData, ThrowOnError>): RequestResult<AboutControllerGetAboutResponses, unknown, ThrowOnError> => (options?.client ?? client).get<AboutControllerGetAboutResponses, unknown, ThrowOnError>({ url: '/about.json', ...options });
@@ -88,7 +119,11 @@ export const aboutControllerGetAbout = <ThrowOnError extends boolean = false>(op
 export const oAuthControllerAuthorize = <ThrowOnError extends boolean = false>(options: Options<OAuthControllerAuthorizeData, ThrowOnError>): RequestResult<OAuthControllerAuthorizeResponses, OAuthControllerAuthorizeErrors, ThrowOnError> => (options.client ?? client).post<OAuthControllerAuthorizeResponses, OAuthControllerAuthorizeErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/services/{serviceId}/oauth/authorize',
-    ...options
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
