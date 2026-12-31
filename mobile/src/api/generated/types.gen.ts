@@ -57,6 +57,7 @@ export type LoginDto = {
 export type LoginUserDto = {
     id: string;
     email: string;
+    role: 'USER' | 'ADMIN';
 };
 
 export type LoginResponseDto = {
@@ -75,10 +76,27 @@ export type LoginResponseDto = {
 export type SessionUserDto = {
     id: string;
     email: string;
+    role: 'USER' | 'ADMIN';
 };
 
 export type SessionResponseDto = {
     user: SessionUserDto;
+};
+
+export type OidcExchangeDto = {
+    /**
+     * Short-lived, single-use code returned to the web callback
+     */
+    code: string;
+};
+
+export type OidcExchangeResponseDto = {
+    sessionToken: string;
+    tokenType: string;
+    expiresIn: number;
+    user: {
+        [key: string]: unknown;
+    };
 };
 
 export type AboutParameterDto = {
@@ -112,6 +130,35 @@ export type AboutResponseDto = {
      */
     schemaVersion: string;
     services: Array<AboutServiceDto>;
+};
+
+export type OAuthAuthorizeDto = {
+    /**
+     * Adresse de l’app mobile où revenir après l’autorisation. Absente : retour vers le client web.
+     */
+    returnUrl?: string;
+};
+
+export type OAuthAuthorizationDto = {
+    /**
+     * URL du fournisseur OAuth. Le client doit ouvrir cette URL dans le navigateur.
+     */
+    authorizationUrl: string;
+};
+
+export type OAuthSubscriptionDto = {
+    serviceId: string;
+    status: 'ACTIVE' | 'NEEDS_REAUTH' | 'REVOKED' | 'DISCONNECTED';
+    connected: boolean;
+    expiresAt?: string | null;
+};
+
+export type OAuthUnsubscribeDto = {
+    disconnected: boolean;
+    /**
+     * Le fournisseur a confirmé la révocation distante du jeton.
+     */
+    providerRevoked: boolean;
 };
 
 export type WorkflowNodeDto = {
@@ -189,11 +236,121 @@ export type RunDetailDto = {
      */
     durationMs?: number | null;
     workflowId: string;
+    /**
+     * Nom du workflow au moment de l’exécution
+     */
+    workflowName: string;
     steps: Array<RunStepDto>;
     /**
      * Indique si le détail des nœuds a été supprimé par la politique de rétention
      */
     stepsPurged: boolean;
+};
+
+export type AdminUserDto = {
+    id: string;
+    email: string;
+    role: 'USER' | 'ADMIN';
+    createdAt: string;
+    confirmedAt: string | null;
+    /**
+     * null si le compte est actif
+     */
+    disabledAt: string | null;
+    workflowCount: number;
+};
+
+export type AdminUserListDto = {
+    /**
+     * Nombre total de comptes trouvés
+     */
+    total: number;
+    users: Array<AdminUserDto>;
+};
+
+export type AdminSubscriptionDto = {
+    serviceId: string;
+    status: 'ACTIVE' | 'NEEDS_REAUTH' | 'REVOKED';
+    createdAt: string;
+};
+
+export type AdminUserDetailDto = {
+    id: string;
+    email: string;
+    role: 'USER' | 'ADMIN';
+    createdAt: string;
+    confirmedAt: string | null;
+    /**
+     * null si le compte est actif
+     */
+    disabledAt: string | null;
+    workflowCount: number;
+    /**
+     * Services connectés, sans leurs jetons
+     */
+    subscriptions: Array<AdminSubscriptionDto>;
+};
+
+export type SetEnabledDto = {
+    /**
+     * true pour réactiver, false pour désactiver
+     */
+    enabled: boolean;
+};
+
+export type AdminWorkflowDto = {
+    id: string;
+    name: string;
+    enabled: boolean;
+    createdAt: string;
+    updatedAt: string;
+    /**
+     * Les paramètres sensibles sont remplacés par « [redacted] »
+     */
+    nodes: Array<WorkflowNodeDto>;
+};
+
+export type AdminServiceDto = {
+    id: string;
+    name: string;
+    auth: 'none' | 'oauth2';
+    /**
+     * null si le service est actif
+     */
+    disabledAt: string | null;
+    /**
+     * Email de l’administrateur qui l’a désactivé
+     */
+    disabledBy: string | null;
+    /**
+     * Workflows activés qui utilisent ce service
+     */
+    activeWorkflows: number;
+    connectedAccounts: number;
+};
+
+export type AdminLogEntryDto = {
+    id: string;
+    action: 'USER_DISABLED' | 'USER_ENABLED' | 'SERVICE_DISABLED' | 'SERVICE_ENABLED' | 'ADMIN_GRANTED' | 'ADMIN_REVOKED';
+    /**
+     * Id de l’utilisateur ou du service visé
+     */
+    targetId: string;
+    /**
+     * Email ou nom du service au moment de l’action
+     */
+    targetLabel: string;
+    createdAt: string;
+    /**
+     * null pour une commande lancée sur le serveur
+     */
+    actorId: string | null;
+    actorEmail: string | null;
+};
+
+export type AdminLogDto = {
+    total: number;
+    entries: Array<AdminLogEntryDto>;
 };
 
 export type RegisterDtoWritable = {
@@ -306,6 +463,10 @@ export type AuthControllerLoginErrors = {
      */
     401: ApiErrorResponseDto;
     /**
+     * Compte désactivé par un administrateur
+     */
+    403: ApiErrorResponseDto;
+    /**
      * Email ou mot de passe invalide
      */
     422: ApiErrorResponseDto;
@@ -372,6 +533,59 @@ export type AuthControllerLogoutResponses = {
 
 export type AuthControllerLogoutResponse = AuthControllerLogoutResponses[keyof AuthControllerLogoutResponses];
 
+export type OidcControllerLoginData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/oidc/google';
+};
+
+export type OidcControllerCallbackData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/oidc/callback/google';
+};
+
+export type OidcControllerLinkData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/oidc/google/link';
+};
+
+export type OidcControllerLinkErrors = {
+    401: ApiErrorResponseDto;
+};
+
+export type OidcControllerLinkError = OidcControllerLinkErrors[keyof OidcControllerLinkErrors];
+
+export type OidcControllerLinkResponses = {
+    /**
+     * URL Google pour confirmer la liaison
+     */
+    200: unknown;
+};
+
+export type OidcControllerExchangeData = {
+    body: OidcExchangeDto;
+    path?: never;
+    query?: never;
+    url: '/auth/oidc/exchange';
+};
+
+export type OidcControllerExchangeErrors = {
+    400: ApiErrorResponseDto;
+};
+
+export type OidcControllerExchangeError = OidcControllerExchangeErrors[keyof OidcControllerExchangeErrors];
+
+export type OidcControllerExchangeResponses = {
+    200: OidcExchangeResponseDto;
+};
+
+export type OidcControllerExchangeResponse = OidcControllerExchangeResponses[keyof OidcControllerExchangeResponses];
+
 export type AboutControllerGetAboutData = {
     body?: never;
     path?: never;
@@ -387,6 +601,117 @@ export type AboutControllerGetAboutResponses = {
 };
 
 export type AboutControllerGetAboutResponse = AboutControllerGetAboutResponses[keyof AboutControllerGetAboutResponses];
+
+export type OAuthControllerAuthorizeData = {
+    body?: OAuthAuthorizeDto;
+    path: {
+        serviceId: string;
+    };
+    query?: never;
+    url: '/services/{serviceId}/oauth/authorize';
+};
+
+export type OAuthControllerAuthorizeErrors = {
+    /**
+     * Session absente, invalide ou expirée
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Adresse de retour refusée
+     */
+    422: ApiErrorResponseDto;
+    /**
+     * OAuth non configuré pour ce service
+     */
+    503: ApiErrorResponseDto;
+};
+
+export type OAuthControllerAuthorizeError = OAuthControllerAuthorizeErrors[keyof OAuthControllerAuthorizeErrors];
+
+export type OAuthControllerAuthorizeResponses = {
+    /**
+     * URL vers laquelle le client doit rediriger le navigateur
+     */
+    200: OAuthAuthorizationDto;
+};
+
+export type OAuthControllerAuthorizeResponse = OAuthControllerAuthorizeResponses[keyof OAuthControllerAuthorizeResponses];
+
+export type OAuthControllerCallbackData = {
+    body?: never;
+    path: {
+        serviceId: string;
+    };
+    query: {
+        /**
+         * Refus d’autorisation communiqué par le fournisseur
+         */
+        error?: unknown;
+        /**
+         * Code fourni après autorisation
+         */
+        code?: unknown;
+        /**
+         * Valeur de sécurité à usage unique créée au démarrage du flux
+         */
+        state: unknown;
+    };
+    url: '/services/oauth/callback/{serviceId}';
+};
+
+export type OAuthControllerUnsubscribeData = {
+    body?: never;
+    path: {
+        serviceId: string;
+    };
+    query?: never;
+    url: '/services/{serviceId}/subscription';
+};
+
+export type OAuthControllerUnsubscribeErrors = {
+    /**
+     * Session absente, invalide ou expirée
+     */
+    401: ApiErrorResponseDto;
+};
+
+export type OAuthControllerUnsubscribeError = OAuthControllerUnsubscribeErrors[keyof OAuthControllerUnsubscribeErrors];
+
+export type OAuthControllerUnsubscribeResponses = {
+    /**
+     * Connexion supprimée; indique si le fournisseur a confirmé la révocation
+     */
+    200: OAuthUnsubscribeDto;
+};
+
+export type OAuthControllerUnsubscribeResponse = OAuthControllerUnsubscribeResponses[keyof OAuthControllerUnsubscribeResponses];
+
+export type OAuthControllerSubscriptionData = {
+    body?: never;
+    path: {
+        serviceId: string;
+    };
+    query?: never;
+    url: '/services/{serviceId}/subscription';
+};
+
+export type OAuthControllerSubscriptionErrors = {
+    /**
+     * Session absente, invalide ou expirée
+     */
+    401: ApiErrorResponseDto;
+};
+
+export type OAuthControllerSubscriptionError = OAuthControllerSubscriptionErrors[keyof OAuthControllerSubscriptionErrors];
+
+export type OAuthControllerSubscriptionResponses = {
+    /**
+     * État de la connexion, sans exposer de jeton
+     */
+    200: OAuthSubscriptionDto;
+};
+
+export type OAuthControllerSubscriptionResponse = OAuthControllerSubscriptionResponses[keyof OAuthControllerSubscriptionResponses];
 
 export type WorkflowsControllerListData = {
     body?: never;
@@ -620,3 +945,316 @@ export type WorkflowsControllerGetRunResponses = {
 };
 
 export type WorkflowsControllerGetRunResponse = WorkflowsControllerGetRunResponses[keyof WorkflowsControllerGetRunResponses];
+
+export type AdminControllerListUsersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Partie de l’email
+         */
+        search?: string;
+        limit?: number;
+        offset?: number;
+    };
+    url: '/admin/users';
+};
+
+export type AdminControllerListUsersErrors = {
+    /**
+     * Pagination invalide
+     */
+    400: ApiErrorResponseDto;
+    /**
+     * Session requise
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Rôle administrateur requis
+     */
+    403: ApiErrorResponseDto;
+};
+
+export type AdminControllerListUsersError = AdminControllerListUsersErrors[keyof AdminControllerListUsersErrors];
+
+export type AdminControllerListUsersResponses = {
+    200: AdminUserListDto;
+};
+
+export type AdminControllerListUsersResponse = AdminControllerListUsersResponses[keyof AdminControllerListUsersResponses];
+
+export type AdminControllerGetUserData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/admin/users/{id}';
+};
+
+export type AdminControllerGetUserErrors = {
+    /**
+     * Session requise
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Rôle administrateur requis
+     */
+    403: ApiErrorResponseDto;
+    /**
+     * Compte introuvable
+     */
+    404: ApiErrorResponseDto;
+};
+
+export type AdminControllerGetUserError = AdminControllerGetUserErrors[keyof AdminControllerGetUserErrors];
+
+export type AdminControllerGetUserResponses = {
+    200: AdminUserDetailDto;
+};
+
+export type AdminControllerGetUserResponse = AdminControllerGetUserResponses[keyof AdminControllerGetUserResponses];
+
+export type AdminControllerSetUserEnabledData = {
+    body: SetEnabledDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/admin/users/{id}/enabled';
+};
+
+export type AdminControllerSetUserEnabledErrors = {
+    /**
+     * Session requise
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Rôle administrateur requis
+     */
+    403: ApiErrorResponseDto;
+    /**
+     * Compte introuvable
+     */
+    404: ApiErrorResponseDto;
+    /**
+     * Un administrateur ne peut pas désactiver son propre compte
+     */
+    409: ApiErrorResponseDto;
+    /**
+     * La valeur enabled doit être un booléen
+     */
+    422: ApiErrorResponseDto;
+};
+
+export type AdminControllerSetUserEnabledError = AdminControllerSetUserEnabledErrors[keyof AdminControllerSetUserEnabledErrors];
+
+export type AdminControllerSetUserEnabledResponses = {
+    200: AdminUserDetailDto;
+};
+
+export type AdminControllerSetUserEnabledResponse = AdminControllerSetUserEnabledResponses[keyof AdminControllerSetUserEnabledResponses];
+
+export type AdminControllerListWorkflowsData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/admin/users/{id}/workflows';
+};
+
+export type AdminControllerListWorkflowsErrors = {
+    /**
+     * Session requise
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Rôle administrateur requis
+     */
+    403: ApiErrorResponseDto;
+    /**
+     * Compte introuvable
+     */
+    404: ApiErrorResponseDto;
+};
+
+export type AdminControllerListWorkflowsError = AdminControllerListWorkflowsErrors[keyof AdminControllerListWorkflowsErrors];
+
+export type AdminControllerListWorkflowsResponses = {
+    200: Array<AdminWorkflowDto>;
+};
+
+export type AdminControllerListWorkflowsResponse = AdminControllerListWorkflowsResponses[keyof AdminControllerListWorkflowsResponses];
+
+export type AdminControllerListRunsData = {
+    body?: never;
+    path: {
+        id: string;
+        workflowId: string;
+    };
+    query?: {
+        limit?: number;
+    };
+    url: '/admin/users/{id}/workflows/{workflowId}/runs';
+};
+
+export type AdminControllerListRunsErrors = {
+    /**
+     * Pagination invalide
+     */
+    400: ApiErrorResponseDto;
+    /**
+     * Session requise
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Rôle administrateur requis
+     */
+    403: ApiErrorResponseDto;
+    /**
+     * Workflow introuvable
+     */
+    404: ApiErrorResponseDto;
+};
+
+export type AdminControllerListRunsError = AdminControllerListRunsErrors[keyof AdminControllerListRunsErrors];
+
+export type AdminControllerListRunsResponses = {
+    200: Array<RunSummaryDto>;
+};
+
+export type AdminControllerListRunsResponse = AdminControllerListRunsResponses[keyof AdminControllerListRunsResponses];
+
+export type AdminControllerGetRunData = {
+    body?: never;
+    path: {
+        id: string;
+        workflowId: string;
+        runId: string;
+    };
+    query?: never;
+    url: '/admin/users/{id}/workflows/{workflowId}/runs/{runId}';
+};
+
+export type AdminControllerGetRunErrors = {
+    /**
+     * Session requise
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Rôle administrateur requis
+     */
+    403: ApiErrorResponseDto;
+    /**
+     * Exécution introuvable
+     */
+    404: ApiErrorResponseDto;
+};
+
+export type AdminControllerGetRunError = AdminControllerGetRunErrors[keyof AdminControllerGetRunErrors];
+
+export type AdminControllerGetRunResponses = {
+    200: RunDetailDto;
+};
+
+export type AdminControllerGetRunResponse = AdminControllerGetRunResponses[keyof AdminControllerGetRunResponses];
+
+export type AdminControllerListServicesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/services';
+};
+
+export type AdminControllerListServicesErrors = {
+    /**
+     * Session requise
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Rôle administrateur requis
+     */
+    403: ApiErrorResponseDto;
+};
+
+export type AdminControllerListServicesError = AdminControllerListServicesErrors[keyof AdminControllerListServicesErrors];
+
+export type AdminControllerListServicesResponses = {
+    200: Array<AdminServiceDto>;
+};
+
+export type AdminControllerListServicesResponse = AdminControllerListServicesResponses[keyof AdminControllerListServicesResponses];
+
+export type AdminControllerSetServiceEnabledData = {
+    body: SetEnabledDto;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/admin/services/{id}/enabled';
+};
+
+export type AdminControllerSetServiceEnabledErrors = {
+    /**
+     * Session requise
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Rôle administrateur requis
+     */
+    403: ApiErrorResponseDto;
+    /**
+     * Service introuvable
+     */
+    404: ApiErrorResponseDto;
+    /**
+     * La valeur enabled doit être un booléen
+     */
+    422: ApiErrorResponseDto;
+};
+
+export type AdminControllerSetServiceEnabledError = AdminControllerSetServiceEnabledErrors[keyof AdminControllerSetServiceEnabledErrors];
+
+export type AdminControllerSetServiceEnabledResponses = {
+    200: AdminServiceDto;
+};
+
+export type AdminControllerSetServiceEnabledResponse = AdminControllerSetServiceEnabledResponses[keyof AdminControllerSetServiceEnabledResponses];
+
+export type AdminControllerListLogData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Id d’un utilisateur ou d’un service
+         */
+        targetId?: string;
+        limit?: number;
+        offset?: number;
+    };
+    url: '/admin/log';
+};
+
+export type AdminControllerListLogErrors = {
+    /**
+     * Pagination invalide
+     */
+    400: ApiErrorResponseDto;
+    /**
+     * Session requise
+     */
+    401: ApiErrorResponseDto;
+    /**
+     * Rôle administrateur requis
+     */
+    403: ApiErrorResponseDto;
+};
+
+export type AdminControllerListLogError = AdminControllerListLogErrors[keyof AdminControllerListLogErrors];
+
+export type AdminControllerListLogResponses = {
+    200: AdminLogDto;
+};
+
+export type AdminControllerListLogResponse = AdminControllerListLogResponses[keyof AdminControllerListLogResponses];
