@@ -48,13 +48,13 @@ export function LoginPage() {
 
         const result = (await response.json()) as {
           sessionToken: string;
-          user: { email: string; role?: 'USER' | 'ADMIN' };
+          user: { email: string; role: 'USER' | 'ADMIN' };
         };
 
         signIn({
           token: result.sessionToken,
           email: result.user.email,
-          ...(result.user.role ? { role: result.user.role } : {}),
+          role: result.user.role,
         });
         navigate('/workflows', { replace: true });
       })

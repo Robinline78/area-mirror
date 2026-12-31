@@ -19,7 +19,11 @@ function setup() {
       deleteMany: vi.fn(async () => ({ count: 1 })),
     },
     user: {
-      findUnique: vi.fn(async () => ({ id: 'user-1', email: 'google@example.com' })),
+      findUnique: vi.fn(async () => ({
+        id: 'user-1',
+        email: 'google@example.com',
+        role: 'USER',
+      })),
     },
     authSession: {
       create: vi.fn(async () => ({})),
@@ -75,7 +79,7 @@ describe('OidcService', () => {
     expect(result).toMatchObject({
       tokenType: 'Bearer',
       expiresIn: 604800,
-      user: { id: 'user-1', email: 'google@example.com' },
+      user: { id: 'user-1', email: 'google@example.com', role: 'USER' },
       sessionToken: expect.any(String),
     });
     expect(prisma.oidcLoginCode.deleteMany).toHaveBeenCalledWith({

@@ -155,7 +155,7 @@ export class OidcService {
       sessionToken,
       tokenType: 'Bearer' as const,
       expiresIn: SESSION_TTL_MS / 1000,
-      user: { id: user.id, email: user.email },
+      user: { id: user.id, email: user.email, role: user.role },
     };
   }
 

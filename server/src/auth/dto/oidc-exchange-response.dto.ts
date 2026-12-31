@@ -11,5 +11,5 @@ export class OidcExchangeResponseDto {
   expiresIn!: number;
 
   @ApiProperty({ type: Object })
-  user!: { id: string; email: string };
+  user!: { id: string; email: string; role: 'USER' | 'ADMIN' };
 }
