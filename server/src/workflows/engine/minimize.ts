@@ -25,7 +25,7 @@ export function recordedInput(
   return { params: redactParams(params, sensitiveParams), values };
 }
 
-function redactParams(params: unknown, sensitiveParams: readonly string[]): unknown {
+export function redactParams(params: unknown, sensitiveParams: readonly string[]): unknown {
   if (
     typeof params !== 'object' ||
     params === null ||

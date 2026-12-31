@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { EmailService } from './email.service.js';
 import { AuthService } from './auth.service.js';
+import { hashPassword } from './password.js';
 
 describe('AuthService registration and confirmation', () => {
   let service: AuthService;
@@ -140,5 +141,68 @@ describe('AuthService registration and confirmation', () => {
       service.login({ email: user.email, password: 'a-long-test-password' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(sessionCreate).not.toHaveBeenCalled();
+  });
+});
+
+describe('disabled account', () => {
+  const password = 'a-long-test-password';
+  const setup = async (disabledAt: Date | null) => {
+    const user = {
+      id: 'user-id',
+      email: 'alex@example.com',
+      role: 'USER',
+      passwordHash: await hashPassword(password),
+      confirmedAt: new Date(),
+      disabledAt,
+    };
+    const prisma = {
+      user: { findUnique: vi.fn(async () => user) },
+      authSession: {
+        create: vi.fn(async () => ({})),
+        findUnique: vi.fn(async () => ({
+          revokedAt: null,
+          expiresAt: new Date(Date.now() + 60_000),
+          user,
+        })),
+      },
+    };
+    const service = new AuthService(
+      prisma as unknown as PrismaService,
+      {} as EmailService,
+    );
+    return { service, prisma, email: user.email };
+  };
+
+  it('is refused at login, but only told so with the right password', async () => {
+    const { service, prisma, email } = await setup(new Date());
+
+    await expect(service.login({ email, password })).rejects.toThrow(
+      'This account has been disabled',
+    );
+    await expect(
+      service.login({ email, password: 'a-wrong-password' }),
+    ).rejects.toThrow('Invalid credentials');
+    expect(prisma.authSession.create).not.toHaveBeenCalled();
+  });
+
+  it('is refused with a session that is still open', async () => {
+    const { service } = await setup(new Date());
+
+    await expect(service.getSessionUser('token')).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
+  it('works again, with its role, once enabled', async () => {
+    const { service, email } = await setup(null);
+
+    await expect(service.login({ email, password })).resolves.toMatchObject({
+      user: { id: 'user-id', email, role: 'USER' },
+    });
+    await expect(service.getSessionUser('token')).resolves.toEqual({
+      id: 'user-id',
+      email,
+      role: 'USER',
+    });
   });
 });

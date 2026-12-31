@@ -26,8 +26,12 @@ services:
       GOOGLE_OIDC_CLIENT_ID: ${GOOGLE_OIDC_CLIENT_ID:-}
       GOOGLE_OIDC_CLIENT_SECRET: ${GOOGLE_OIDC_CLIENT_SECRET:-}
       GOOGLE_OIDC_REDIRECT_URI: ${GOOGLE_OIDC_REDIRECT_URI:-http://localhost:3000/auth/oidc/callback/google}
+      GITHUB_OAUTH_CLIENT_ID: ${GITHUB_OAUTH_CLIENT_ID:-}
+      GITHUB_OAUTH_CLIENT_SECRET: ${GITHUB_OAUTH_CLIENT_SECRET:-}
+      GITHUB_OAUTH_REDIRECT_URI: ${GITHUB_OAUTH_REDIRECT_URI:-http://localhost:3000/services/oauth/callback/github}
       HOOK_POLL_INTERVAL_MS: ${HOOK_POLL_INTERVAL_MS:-30000}
       RUN_RETENTION_DAYS: ${RUN_RETENTION_DAYS:-7}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
       DEMO_DISCORD_WEBHOOK_URL: ${DEMO_DISCORD_WEBHOOK_URL:-}
     ports:
@@ -46,6 +50,42 @@ services:
     depends_on:
       - server
 
+  # Lit GET /metrics toutes les 15 s. Sans authentification : accessible depuis cette machine seulement.
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    configs:
+      - source: metrics-token
+        target: /etc/prometheus/metrics-token
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      - server
+
+  # Source de données et dashboard chargés depuis monitoring/grafana : rien à régler, rien à garder.
+  grafana:
+    image: grafana/grafana:12.2.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_DEFAULT_LANGUAGE: fr-FR
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/executions.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3001:3000"
+    depends_on:
+      - prometheus
+
   # Construit l'APK Android puis s'arrête : le fichier arrive dans apk/area.apk.
   # Le premier build est long, les suivants réutilisent le cache.
   mobile:
@@ -54,6 +94,12 @@ services:
       - ./apk:/apk
       - gradle-cache:/root/.gradle
 
+# Un secret Compose empêcherait la stack de démarrer sans METRICS_TOKEN. Ici, seul le dashboard reste vide.
+configs:
+  metrics-token:
+    content: ${METRICS_TOKEN:-non-configure}
+
 volumes:
   db-data:
+  prometheus-data:
   gradle-cache:

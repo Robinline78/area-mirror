@@ -12,7 +12,8 @@ import { ServiceAccess } from '../service-access.service.js';
 
 export const DEFAULT_POLL_INTERVAL_MS = 30_000;
 
-interface TriggerNode {
+interface PolledNode {
+  kind: string;
   type: string;
   params: unknown;
 }
@@ -26,7 +27,7 @@ interface HookRow {
 interface EnabledWorkflow {
   id: string;
   userId: string;
-  nodes: TriggerNode[];
+  nodes: PolledNode[];
   hook: HookRow | null;
 }
 
@@ -65,14 +66,11 @@ export class HookPoller implements OnApplicationBootstrap, OnModuleDestroy {
     let workflows: EnabledWorkflow[];
     try {
       workflows = await this.prisma.workflow.findMany({
-        where: { enabled: true },
+        where: { enabled: true, user: { disabledAt: null } },
         select: {
           id: true,
           userId: true,
-          nodes: {
-            where: { kind: 'TRIGGER' },
-            select: { type: true, params: true },
-          },
+          nodes: { select: { kind: true, type: true, params: true } },
           hook: { select: { id: true, cursor: true, lastPolledAt: true } },
         },
       });
@@ -95,8 +93,12 @@ export class HookPoller implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   private async poll(workflow: EnabledWorkflow, now: Date): Promise<void> {
-    const trigger = workflow.nodes[0];
+    const trigger = workflow.nodes.find(({ kind }) => kind === 'TRIGGER');
     if (!trigger) return;
+    // Tous les nœuds comptent, pas seulement le trigger : sinon un workflow dont une
+    // réaction est désactivée continuerait à se déclencher, pour échouer à chaque fois.
+    const types = workflow.nodes.map(({ type }) => type);
+    if (await this.access.usesDisabledService(types)) return;
 
     const hook =
       workflow.hook ??

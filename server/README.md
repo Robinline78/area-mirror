@@ -39,7 +39,7 @@ Pour remplir la base avec un compte et des workflows de démo :
   24 heures et ne peut être utilisé qu'une fois.
 - `POST /auth/login` accepte `{"email":"...","password":"..."}` et renvoie
   un jeton de session opaque à envoyer comme Bearer, valable au plus sept jours.
-  Un compte non confirmé ne peut pas se connecter. Le jeton de session n'est pas
+  Un compte non confirmé ne peut pas se connecter ; un compte désactivé reçoit `403`. Le jeton de session n'est pas
   un JWT et sa seule empreinte est conservée en base.
 - `GET /auth/me` est une route protégée : elle renvoie le compte courant si le
   Bearer est valide, sinon `401`.
@@ -51,6 +51,31 @@ Pour remplir la base avec un compte et des workflows de démo :
   `POST /auth/oidc/exchange` ; le Bearer n’est jamais placé dans l’URL.
 - `POST /auth/oidc/google/link` (Bearer AREA requis) lie Google au compte
   actuellement connecté. Une identité déjà liée à un autre compte est refusée.
+- `POST /services/:serviceId/oauth/authorize` est protégé par le Bearer AREA et
+  renvoie l'URL OAuth à ouvrir dans le navigateur.
+- `GET /services/oauth/callback/:serviceId` reçoit le callback public du
+  fournisseur, consomme le `state` à usage unique et redirige vers le web.
+- `GET /services/:serviceId/subscription` et `DELETE /services/:serviceId/subscription`
+  sont protégés ; ils consultent ou révoquent la connexion sans exposer les tokens.
+  Les tokens expirés sont rafraîchis automatiquement avant les hooks et réactions.
+
+Routes d'administration, réservées au rôle `ADMIN` (`403` sinon) :
+
+- `GET /admin/users` liste les comptes (`search`, `limit`, `offset`) ;
+  `GET /admin/users/:id` ajoute l'état de ses connexions, sans les tokens.
+- `PATCH /admin/users/:id/enabled` accepte `{"enabled":false}` : le compte ne peut
+  plus se connecter, ses sessions sont fermées et ses workflows s'arrêtent.
+- `GET /admin/users/:id/workflows` lit ses workflows, paramètres sensibles masqués ;
+  `.../workflows/:workflowId/runs` et `.../runs/:runId` lisent leur historique.
+- `GET /admin/services` et `PATCH /admin/services/:id/enabled` : désactiver un service
+  arrête tous les workflows qui l'utilisent.
+- `GET /admin/log` lit le journal des actions (`targetId`, `limit`, `offset`).
+
+Le rôle se donne avec `npm run build && npm run admin -- grant <email>`
+([ADR-0010](../docs/ADR/ADR-0010-administration.md)).
+
+Pour GitHub, configurer `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`
+et `GITHUB_OAUTH_REDIRECT_URI` (voir `.env.example` à la racine).
 
 Les mots de passe sont hachés avec scrypt et un sel aléatoire. Les codes de
 confirmation ne sont stockés qu'en SHA-256 ; ils ne sont ni des mots de passe ni

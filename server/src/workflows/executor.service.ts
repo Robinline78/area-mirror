@@ -25,9 +25,9 @@ export class ExecutorService {
   ): Promise<string | null> {
     const workflow = await this.prisma.workflow.findUnique({
       where: { id: workflowId },
-      include: { nodes: true },
+      include: { nodes: true, user: { select: { disabledAt: true } } },
     });
-    if (!workflow?.enabled) return null;
+    if (!workflow?.enabled || workflow.user.disabledAt) return null;
 
     const run = await this.prisma.workflowRun.create({
       data: {

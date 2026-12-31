@@ -12,6 +12,7 @@ import { formStyles as styles } from '../styles';
 const ERRORS: Record<AuthError, TranslationKey> = {
   'invalid-input': 'login.errors.invalidInput',
   'wrong-credentials': 'login.errors.wrongCredentials',
+  disabled: 'login.errors.disabled',
   unreachable: 'common.unreachable',
   'server-error': 'common.serverError',
 };

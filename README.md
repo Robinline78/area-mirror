@@ -13,6 +13,7 @@ serveur ; les clients web et mobile servent à les créer, les activer et consul
 | [`web/`](web/README.md) | Client web React (Vite), servi par nginx |
 | [`mobile/`](mobile/README.md) | Client Android (Expo) |
 | [`docs/`](docs/) | Études techniques, architecture et décisions (ADR) |
+| `monitoring/` | Configuration de Prometheus et dashboard Grafana |
 | `poc/` | Preuves de concept du milestone 1 |
 
 ## Services disponibles
@@ -42,6 +43,9 @@ docker compose up --build
 | Documentation de l'API | http://localhost:3000/docs |
 | Contrat OpenAPI | http://localhost:3000/openapi.json |
 | Catalogue des services (`about.json`) | http://localhost:3000/about.json |
+| Métriques Prometheus, avec un jeton ([détail](docs/metriques.md)) | http://localhost:3000/metrics |
+| Dashboard Grafana, compte `admin` et `GRAFANA_PASSWORD` ([détail](docs/metriques.md#dashboard-grafana)) | http://localhost:3001 |
+| Prometheus | http://localhost:9090 |
 | Application Android | fichier `apk/area.apk` |
 
 Au démarrage, le serveur applique les migrations de la base. Les données de PostgreSQL sont
@@ -73,6 +77,19 @@ Pour activer les workflows Discord, renseigner `DEMO_DISCORD_WEBHOOK_URL` dans `
 Relancer la commande remet le mot de passe du compte et ces trois workflows dans leur état
 d'origine, sans toucher aux autres workflows ni à l'historique.
 
+## Espace d'administration
+
+Le premier administrateur se nomme depuis le serveur, sur un compte déjà confirmé :
+
+```sh
+docker compose exec server npm run admin -- grant alex@example.com
+```
+
+Se reconnecter ensuite sur le web : le lien « Admin » ouvre `/admin` (comptes, services, journal).
+
+`revoke` retire le rôle. Les deux commandes sont enregistrées dans le journal d'administration
+([ADR-0010](docs/ADR/ADR-0010-administration.md)).
+
 ## Application Android
 
 Le service `mobile` construit l'APK puis s'arrête : le fichier arrive dans `apk/area.apk`. Le
@@ -81,7 +98,7 @@ serveur et le web n'attendent pas la fin de ce build.
 Le premier build est long (téléchargement d'une image d'environ 6 Go avec le SDK Android, puis
 Gradle) ; les suivants réutilisent le cache (mesuré : environ 3 minutes). Pour lancer la stack
 sans construire l'APK :
-`docker compose up --build db server web`.
+`docker compose up --build db server web grafana`.
 
 Pour installer l'APK : la copier sur un téléphone Android (câble, ou `adb install apk/area.apk`) et
 autoriser l'installation d'applications inconnues. Elle vise les téléphones récents (arm64), pas

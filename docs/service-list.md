@@ -69,7 +69,8 @@ Discord.
 | GitHub | Action : nouvelle issue dans un dépôt | `github.issue_opened` | Dépôt |
 | GitHub | Réaction : créer une issue | `github.create_issue` | Dépôt, titre, texte |
 
-Ces services dépendent de la connexion OAuth2, qui n'est pas encore développée.
+Ces services dépendent de la connexion OAuth2. Le flux générique est disponible ;
+les actions et réactions de ces connecteurs restent à brancher.
 
 ## Par rapport aux minimums du sujet
 

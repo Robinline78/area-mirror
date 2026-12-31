@@ -7,20 +7,29 @@ datasource db {
   provider = "postgresql"
 }
 
+enum UserRole {
+  USER
+  ADMIN // donné en ligne de commande seulement, voir ADR-0010
+}
+
 model User {
   id                String                  @id @default(uuid())
   email             String                  @unique
   passwordHash      String? // null = account created via OIDC only
   confirmedAt       DateTime? // null = not confirmed
   createdAt         DateTime                @default(now())
+  role              UserRole                @default(USER)
+  disabledAt        DateTime? // null = enabled ; set by an admin
   identities        ExternalIdentity[]
   oidcStates        OidcAuthorizationState[]
   oidcLoginCodes    OidcLoginCode[]
   subscriptions     ServiceSubscription[]
+  oauthStates       OAuthAuthorizationState[]
   workflows         Workflow[]
   authSessions      AuthSession[]
   confirmationToken EmailConfirmationToken?
   workflowRuns      WorkflowRun[]
+  adminActions      AdminLogEntry[]
 
   @@map("users")
 }
@@ -92,6 +101,7 @@ model Service {
   disabledAt    DateTime? // null = enabled
   disabledBy    String? // admin's user id
   subscriptions ServiceSubscription[]
+  oauthStates   OAuthAuthorizationState[]
 
   @@map("services")
 }
@@ -122,11 +132,26 @@ model OAuthApiToken {
   accessToken    String
   refreshToken   String? // certains fournisseurs n'en donnent pas
   expiresAt      DateTime? // null = n'expire pas
+  refreshExpiresAt DateTime? // échéance du refresh token, si fournie par le fournisseur
   scope          String? // droits accordés, quelles REActions sont possibles
   revokedAt      DateTime?
   updatedAt      DateTime            @updatedAt
 
   @@map("oauth_api_tokens")
+}
+
+model OAuthAuthorizationState {
+  stateHash    String   @id
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  serviceId    String
+  service      Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  codeVerifier String?  // PKCE verifier, conservé uniquement le temps du parcours OAuth
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+
+  @@index([expiresAt])
+  @@map("oauth_authorization_states")
 }
 
 model Workflow {
@@ -240,4 +265,29 @@ model RunStep {
 
   @@unique([runId, nodeKey])
   @@map("run_steps")
+}
+
+enum AdminAction {
+  USER_DISABLED
+  USER_ENABLED
+  SERVICE_DISABLED
+  SERVICE_ENABLED
+  ADMIN_GRANTED
+  ADMIN_REVOKED
+}
+
+// Journal des actions d'administration, en ajout seul : un trigger PostgreSQL refuse
+// toute modification et toute suppression (ADR-0010).
+model AdminLogEntry {
+  id          String      @id @default(uuid())
+  actorId     String? // null = commande lancée sur le serveur
+  actor       User?       @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action      AdminAction
+  targetId    String // id de l'utilisateur ou du service, selon l'action
+  targetLabel String // copie au moment de l'action : email ou nom du service
+  createdAt   DateTime    @default(now())
+
+  @@index([createdAt])
+  @@index([targetId, createdAt])
+  @@map("admin_log_entries")
 }

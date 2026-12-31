@@ -1,10 +1,12 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
+import type { UserRole } from '../../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { EmailService } from './email.service.js';
 import {
@@ -18,6 +20,12 @@ const CONFIRMATION_TTL_MS = 24 * 60 * 60 * 1000;
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const GENERIC_REGISTER_MESSAGE =
   'If the address can be registered, confirmation instructions have been sent.';
+
+export interface SessionUser {
+  id: string;
+  email: string;
+  role: UserRole;
+}
 
 @Injectable()
 export class AuthService {
@@ -129,6 +137,10 @@ export class AuthService {
     ) {
       throw new UnauthorizedException('Invalid credentials');
     }
+    // Only said once the password is verified: it reveals nothing to someone guessing.
+    if (user.disabledAt) {
+      throw new ForbiddenException('This account has been disabled');
+    }
 
     // Opaque bearer session credential; only its digest is persisted.
     const sessionToken = randomBytes(32).toString('base64url');
@@ -145,19 +157,30 @@ export class AuthService {
       sessionToken,
       tokenType: 'Bearer',
       expiresIn: SESSION_TTL_MS / 1000,
-      user: { id: user.id, email: user.email },
+      user: { id: user.id, email: user.email, role: user.role },
     };
   }
 
-  async getSessionUser(sessionToken: string) {
+  async getSessionUser(sessionToken: string): Promise<SessionUser> {
     const session = await this.prisma.authSession.findUnique({
       where: { tokenHash: this.hashToken(sessionToken) },
       include: { user: true },
     });
-    if (!session || session.revokedAt || session.expiresAt <= new Date()) {
+    // The account is checked too: whatever opened the session (password, OIDC),
+    // a disabled user is refused on the very next request.
+    if (
+      !session ||
+      session.revokedAt ||
+      session.expiresAt <= new Date() ||
+      session.user.disabledAt
+    ) {
       throw new UnauthorizedException('Session is invalid or expired');
     }
-    return { id: session.user.id, email: session.user.email };
+    return {
+      id: session.user.id,
+      email: session.user.email,
+      role: session.user.role,
+    };
   }
 
   async logout(sessionToken: string) {

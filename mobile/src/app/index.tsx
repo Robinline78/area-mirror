@@ -8,7 +8,7 @@ import { deleteToken, loadToken } from '../api/session';
 import { loadServerAddress } from '../api/storage';
 import { listWorkflows, setWorkflowEnabled, type Workflow, type WorkflowError } from '../api/workflows';
 import type { TranslationKey } from '../i18n';
-import { formStyles } from '../styles';
+import { BLUE, formStyles } from '../styles';
 
 const MESSAGES: Record<Exclude<WorkflowError, 'expired'>, TranslationKey> = {
   'not-found': 'home.errors.notFound',
@@ -128,13 +128,19 @@ export default function HomeScreen() {
       {workflows?.length === 0 && <Text style={styles.text}>{t('home.empty')}</Text>}
       {workflows?.map((workflow) => (
         <View key={workflow.id} style={styles.row}>
-          <View style={styles.rowText}>
-            <Text style={styles.name}>{workflow.name}</Text>
-            {/* L'état est écrit en toutes lettres, pas seulement montré par la couleur. */}
-            <Text style={styles.state}>
-              {workflow.enabled ? t('home.enabled') : t('home.disabled')}
-            </Text>
-          </View>
+          <Link
+            href={{ pathname: '/workflows/[id]', params: { id: workflow.id, name: workflow.name } }}
+            asChild
+          >
+            <Pressable style={styles.rowText}>
+              <Text style={styles.name}>{workflow.name}</Text>
+              {/* L'état est écrit en toutes lettres, pas seulement montré par la couleur. */}
+              <Text style={styles.state}>
+                {workflow.enabled ? t('home.enabled') : t('home.disabled')}
+              </Text>
+              <Text style={styles.open}>{t('home.openRuns')}</Text>
+            </Pressable>
+          </Link>
           <Switch
             accessibilityLabel={workflow.name}
             disabled={pendingId === workflow.id}
@@ -175,7 +181,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#6B7280',
   },
-  rowText: { flex: 1, marginRight: 12 },
+  rowText: { flex: 1, minHeight: 48, justifyContent: 'center', marginRight: 12 },
   name: { fontSize: 16, fontWeight: '600' },
   state: { fontSize: 14, color: '#374151' },
+  open: { fontSize: 14, color: BLUE, textDecorationLine: 'underline' },
 });

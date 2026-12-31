@@ -87,6 +87,12 @@ les crée depuis le client web. Tirer la liste vers le bas la recharge.
 Chaque workflow a un interrupteur : `PATCH /workflows/:id/enabled` l'active ou le désactive. Un
 workflow désactivé n'est plus exécuté par le serveur.
 
+« Voir l'historique » ouvre les 20 dernières exécutions du workflow (`GET /workflows/:id/runs`) :
+date, état, durée et erreur. Toucher une exécution affiche le résultat de chaque nœud
+(`GET /workflows/:id/runs/:runId`). Le serveur supprime le détail des nœuds après quelques jours
+([ADR-0007](../docs/ADR/ADR-0007-historique-executions.md)) : l'app l'indique et garde le résultat
+général.
+
 ## Construire l'APK
 
 Avec Docker, depuis la racine du dépôt (rien d'autre à installer) :
@@ -149,10 +155,13 @@ Le dossier `generated/` est versionné : le build de l'APK n'a pas besoin du ser
   `+not-found.tsx` = page introuvable).
 - `src/api/` : l'accès au serveur. `address.ts` (validation de l'adresse) et `health.ts`
   (appel à `/health`) n'importent pas React Native, ils se testent sans téléphone ;
-  `auth.ts` (inscription et connexion) et `workflows.ts` (liste et interrupteur) non plus ;
+  `auth.ts` (inscription et connexion), `workflows.ts` (liste et interrupteur) et `runs.ts`
+  (historique des exécutions) non plus ;
   ces fichiers appellent le client généré (`generated/`, voir « Client API »), avec les outils
   communs de `request.ts` (en-tête de session, délai maximum) ; `storage.ts` range l'adresse du
   serveur, `session.ts` le token de session.
+- `src/runs/` : ce que partagent les deux écrans de l'historique (chargement des données, dates et
+  durées, affichage d'un résultat).
 - `src/styles.ts` : styles communs aux formulaires.
 - `app.json` : configuration de l'app. Les permissions Android ajoutées par défaut par Expo y sont
   retirées (`blockedPermissions`), voir la section 5 de l'étude mobile.

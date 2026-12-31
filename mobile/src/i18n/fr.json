@@ -20,7 +20,8 @@
     "toRegister": "Pas encore de compte ? Créer un compte",
     "errors": {
       "invalidInput": "Saisissez un email valide et votre mot de passe.",
-      "wrongCredentials": "Email ou mot de passe incorrect, ou compte pas encore confirmé (voir le lien reçu par email)."
+      "wrongCredentials": "Email ou mot de passe incorrect, ou compte pas encore confirmé (voir le lien reçu par email).",
+      "disabled": "Ce compte a été désactivé par un administrateur."
     }
   },
   "register": {
@@ -47,12 +48,31 @@
     "empty": "Aucun workflow. Créez-en un depuis le site web.",
     "enabled": "Activé",
     "disabled": "Désactivé",
+    "openRuns": "Voir l'historique",
     "logout": "Se déconnecter",
     "logoutPending": "Déconnexion…",
     "errors": {
       "notFound": "Ce workflow n'existe plus. Tirez vers le bas pour mettre la liste à jour.",
       "unreachable": "Serveur injoignable. Tirez vers le bas pour réessayer.",
       "serverError": "Erreur du serveur. Réessayez plus tard."
+    }
+  },
+  "runs": {
+    "screenTitle": "Historique",
+    "detailTitle": "Exécution",
+    "loading": "Chargement…",
+    "empty": "Aucune exécution. Le workflow s'exécute quand son déclencheur se produit.",
+    "openHint": "Affiche le résultat de chaque nœud",
+    "steps": "Nœuds exécutés",
+    "stepsPurged": "Le détail des nœuds a été supprimé : il n'est gardé que quelques jours.",
+    "error": "Erreur : {{error}}",
+    "notFound": "Ce workflow ou cette exécution n'existe plus.",
+    "status": {
+      "running": "En cours",
+      "suspended": "En attente de validation",
+      "succeeded": "Succès",
+      "failed": "Échec",
+      "rejected": "Refus"
     }
   },
   "settings": {
