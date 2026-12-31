@@ -45,6 +45,12 @@ Pour remplir la base avec un compte et des workflows de démo :
   Bearer est valide, sinon `401`.
 - `POST /auth/logout` révoque le Bearer courant ; toute requête protégée faite
   ensuite avec ce jeton est refusée.
+- `GET /auth/oidc/google` démarre une connexion Google OIDC. Le callback vérifie
+  `state`, PKCE, `nonce` et la signature du jeton d’identité Google. Le web
+  échange ensuite un code à usage unique contre une session AREA via
+  `POST /auth/oidc/exchange` ; le Bearer n’est jamais placé dans l’URL.
+- `POST /auth/oidc/google/link` (Bearer AREA requis) lie Google au compte
+  actuellement connecté. Une identité déjà liée à un autre compte est refusée.
 - `POST /services/:serviceId/oauth/authorize` est protégé par le Bearer AREA et
   renvoie l'URL OAuth à ouvrir dans le navigateur.
 - `GET /services/oauth/callback/:serviceId` reçoit le callback public du
@@ -76,6 +82,14 @@ Pour Google Drive, configurer `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SEC
 Les mots de passe sont hachés avec scrypt et un sel aléatoire. Les codes de
 confirmation ne sont stockés qu'en SHA-256 ; ils ne sont ni des mots de passe ni
 des jetons de session.
+
+Pour activer Google OIDC, renseigner `GOOGLE_OIDC_CLIENT_ID`,
+`GOOGLE_OIDC_CLIENT_SECRET` et `GOOGLE_OIDC_REDIRECT_URI` (voir `.env.example`).
+En local, enregistrer `http://localhost:3000/auth/oidc/callback/google` comme
+URI de redirection autorisée du client Google. Appliquer les migrations Prisma
+avant de lancer le serveur. Une identité Google existante est retrouvée par son
+`sub`, jamais par son adresse email ; un compte AREA existant doit lier Google
+après connexion pour éviter toute liaison automatique par email.
 
 Exemple de parcours local : ouvrir `confirmationUrl` dans la réponse de
 l'inscription, cliquer sur « Confirmer mon email », puis se connecter sur

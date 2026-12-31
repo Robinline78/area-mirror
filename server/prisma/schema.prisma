@@ -21,6 +21,8 @@ model User {
   role              UserRole                @default(USER)
   disabledAt        DateTime? // null = enabled ; set by an admin
   identities        ExternalIdentity[]
+  oidcStates        OidcAuthorizationState[]
+  oidcLoginCodes    OidcLoginCode[]
   subscriptions     ServiceSubscription[]
   oauthStates       OAuthAuthorizationState[]
   workflows         Workflow[]
@@ -68,6 +70,30 @@ model ExternalIdentity {
   @@unique([provider, subject]) // "an identity can't be linked to two accounts"
   @@index([userId])
   @@map("external_identities")
+}
+
+model OidcAuthorizationState {
+  stateHash    String   @id
+  nonce        String
+  codeVerifier String
+  linkUserId   String?
+  linkUser     User?    @relation(fields: [linkUserId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+
+  @@index([expiresAt])
+  @@map("oidc_authorization_states")
+}
+
+model OidcLoginCode {
+  codeHash  String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@map("oidc_login_codes")
 }
 
 model Service {
