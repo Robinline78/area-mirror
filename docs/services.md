@@ -80,11 +80,14 @@ PKCE et révocation facultative. Ces informations ne sont pas exposées par
 1. Le client connecté appelle `POST /services/:serviceId/oauth/authorize`
    avec son jeton de session AREA. Le serveur crée un `state` aléatoire à
    usage unique (et un vérificateur PKCE si activé), puis retourne
-   `authorizationUrl` ; le client ouvre cette URL dans le navigateur.
+   `authorizationUrl` ; le client ouvre cette URL dans le navigateur. L'app
+   mobile ajoute `{ "returnUrl": "area://services" }` : l'adresse où revenir.
 2. Le fournisseur revient sur `GET /services/oauth/callback/:serviceId`. Le
    serveur vérifie et consomme le `state`, échange le code et stocke les
-   jetons. Il redirige ensuite le navigateur vers `WEB_APP_URL` avec
-   `oauth=connected` ou `oauth=error`.
+   jetons. Il redirige ensuite le navigateur vers l'app mobile si elle a donné
+   son adresse, sinon vers `WEB_APP_URL`, avec `oauth=connected` ou
+   `oauth=error`. Seules les adresses `area:` sont acceptées, et `exp:` (Expo Go)
+   hors production : le serveur ne peut pas rediriger vers un site quelconque.
 3. `GET /services/:serviceId/subscription` retourne seulement l'état de la
    connexion et l'expiration, jamais les jetons. Les hooks et réactions
    rafraîchissent un jeton proche de son expiration avant de l'utiliser.
