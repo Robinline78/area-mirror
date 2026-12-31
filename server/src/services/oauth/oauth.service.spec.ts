@@ -111,6 +111,54 @@ describe('OAuthService authorization', () => {
     });
   });
 
+  describe('return address', () => {
+    afterEach(() => vi.unstubAllEnvs());
+    const storedBy = async (returnUrl: unknown) => {
+      const { prisma, service } = setup();
+      await service.authorizationUrl('user-1', 'test', returnUrl);
+      return prisma.oAuthAuthorizationState.create.mock.calls[0][0].data
+        .returnUrl;
+    };
+
+    it('keeps an address of the mobile app', async () => {
+      expect(await storedBy('area://services')).toBe('area://services');
+      expect(await storedBy(undefined)).toBeUndefined();
+    });
+
+    it('accepts Expo Go only outside production', async () => {
+      const expoGo = 'exp://192.168.1.10:8081/--/services';
+      vi.stubEnv('NODE_ENV', 'development');
+      expect(await storedBy(expoGo)).toBe(expoGo);
+      vi.stubEnv('NODE_ENV', 'production');
+      await expect(storedBy(expoGo)).rejects.toThrow('returnUrl');
+      expect(await storedBy('area://services')).toBe('area://services');
+    });
+
+    it.each([
+      'https://evil.example/',
+      'http://localhost:8080',
+      'javascript:alert(1)',
+      '//evil.example',
+      '/services',
+      '',
+      42,
+      `area://${'a'.repeat(500)}`,
+    ])('refuses %s', async (returnUrl) => {
+      await expect(storedBy(returnUrl)).rejects.toMatchObject({ status: 422 });
+    });
+
+    it('falls back to the web client', async () => {
+      vi.stubEnv('WEB_APP_URL', 'http://localhost:8080');
+      const { prisma, service } = setup();
+      expect(await service.returnUrlOf(undefined)).toBe('http://localhost:8080');
+      expect(await service.returnUrlOf('unknown')).toBe('http://localhost:8080');
+      prisma.oAuthAuthorizationState.findUnique.mockResolvedValue({
+        returnUrl: 'area://services',
+      });
+      expect(await service.returnUrlOf('state')).toBe('area://services');
+    });
+  });
+
   it('exchanges the callback code and stores an active subscription and tokens', async () => {
     const { prisma, transaction, service } = setup();
     const state = 'state-123';

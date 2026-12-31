@@ -11,15 +11,14 @@ describe('OAuthController', () => {
   let app: INestApplication;
   const oauth = {
     authorizationUrl: vi.fn(),
+    returnUrlOf: vi.fn(),
     completeAuthorization: vi.fn(),
     subscription: vi.fn(),
     unsubscribe: vi.fn(),
   };
   const auth = { getSessionUser: vi.fn() };
-  const previousWebAppUrl = process.env.WEB_APP_URL;
 
   beforeAll(async () => {
-    process.env.WEB_APP_URL = 'http://localhost:8080';
     const moduleRef = await Test.createTestingModule({
       controllers: [OAuthController],
       providers: [
@@ -34,13 +33,12 @@ describe('OAuthController', () => {
 
   afterAll(async () => {
     await app?.close();
-    if (previousWebAppUrl === undefined) delete process.env.WEB_APP_URL;
-    else process.env.WEB_APP_URL = previousWebAppUrl;
   });
 
   beforeEach(() => {
     vi.clearAllMocks();
     auth.getSessionUser.mockResolvedValue({ id: 'user-1', email: 'a@b.com' });
+    oauth.returnUrlOf.mockResolvedValue('http://localhost:8080');
   });
 
   function authenticate() {
@@ -63,7 +61,49 @@ describe('OAuthController', () => {
     expect(response.body).toEqual({
       authorizationUrl: 'https://provider.example/authorize?state=state',
     });
-    expect(oauth.authorizationUrl).toHaveBeenCalledWith('user-1', 'test');
+    expect(oauth.authorizationUrl).toHaveBeenCalledWith(
+      'user-1',
+      'test',
+      undefined,
+    );
+  });
+
+  it('passes on the return address of the mobile app', async () => {
+    oauth.authorizationUrl.mockResolvedValue('https://provider.example/');
+    await request(app.getHttpServer())
+      .post('/services/test/oauth/authorize')
+      .set('Authorization', authenticate())
+      .send({ returnUrl: 'area://services' })
+      .expect(200);
+
+    expect(oauth.authorizationUrl).toHaveBeenCalledWith(
+      'user-1',
+      'test',
+      'area://services',
+    );
+  });
+
+  it.each([
+    ['area://services', 'area://services?oauth='],
+    ['area:///services', 'area:///services?oauth='],
+    ['exp://192.168.1.10:8081/--/services', 'exp://192.168.1.10:8081/--/services?oauth='],
+  ])('returns to the mobile app at %s, on success and on refusal', async (returnUrl, expected) => {
+    oauth.returnUrlOf.mockResolvedValue(returnUrl);
+    oauth.completeAuthorization.mockResolvedValue(undefined);
+    const connected = await request(app.getHttpServer())
+      .get('/services/oauth/callback/test?state=state&code=code')
+      .expect(302);
+    expect(connected.headers.location).toBe(`${expected}connected&service=test`);
+
+    oauth.completeAuthorization.mockRejectedValue(new Error('denied'));
+    const refused = await request(app.getHttpServer())
+      .get('/services/oauth/callback/test?state=state&error=access_denied')
+      .expect(302);
+    expect(refused.headers.location).toBe(`${expected}error&service=test`);
+    // Lue avant que la demande soit effacée.
+    expect(oauth.returnUrlOf.mock.invocationCallOrder[1]).toBeLessThan(
+      oauth.completeAuthorization.mock.invocationCallOrder[1],
+    );
   });
 
   it('handles the public callback and redirects with a safe result', async () => {
