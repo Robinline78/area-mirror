@@ -78,6 +78,8 @@ model OidcAuthorizationState {
   codeVerifier String
   linkUserId   String?
   linkUser     User?    @relation(fields: [linkUserId], references: [id], onDelete: Cascade)
+  returnUrl    String? // mobile app address ; null = web client
+  appChallenge String? // PKCE challenge of the mobile app, copied to the login code
   createdAt    DateTime @default(now())
   expiresAt    DateTime
 
@@ -86,11 +88,12 @@ model OidcAuthorizationState {
 }
 
 model OidcLoginCode {
-  codeHash  String   @id
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  expiresAt DateTime
+  codeHash     String   @id
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appChallenge String? // null = code made for the web client
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
 
   @@index([expiresAt])
   @@map("oidc_login_codes")
