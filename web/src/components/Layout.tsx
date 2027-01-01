@@ -48,6 +48,7 @@ export function Layout() {
                 Mes workflows
               </NavLink>
               <NavLink to="/workflows/new">Nouveau workflow</NavLink>
+              <NavLink to="/services">Mes services</NavLink>
               {'role' in session && session.role === 'ADMIN' && (
                 <NavLink to="/admin">Admin</NavLink>
               )}
