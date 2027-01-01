@@ -83,11 +83,33 @@ export type SessionResponseDto = {
     user: SessionUserDto;
 };
 
+export type OidcAuthorizeDto = {
+    /**
+     * Adresse de l’app mobile où revenir après la connexion.
+     */
+    returnUrl: string;
+    /**
+     * Empreinte SHA-256, en base64url, d’une valeur secrète gardée par l’app (PKCE). Cette valeur sera demandée pour échanger le code de connexion.
+     */
+    codeChallenge: string;
+};
+
+export type OidcAuthorizationDto = {
+    /**
+     * URL Google à ouvrir dans le navigateur du téléphone.
+     */
+    authorizationUrl: string;
+};
+
 export type OidcExchangeDto = {
     /**
-     * Short-lived, single-use code returned to the web callback
+     * Short-lived, single-use code returned to the client after the Google login
      */
     code: string;
+    /**
+     * Mobile app only: secret value whose SHA-256 was sent as codeChallenge (PKCE)
+     */
+    codeVerifier?: string;
 };
 
 export type OidcExchangeResponseDto = {
@@ -547,6 +569,32 @@ export type OidcControllerCallbackData = {
     url: '/auth/oidc/callback/google';
 };
 
+export type OidcControllerAuthorizeData = {
+    body: OidcAuthorizeDto;
+    path?: never;
+    query?: never;
+    url: '/auth/oidc/google/authorize';
+};
+
+export type OidcControllerAuthorizeErrors = {
+    /**
+     * Adresse de retour ou défi PKCE refusé
+     */
+    422: ApiErrorResponseDto;
+    /**
+     * Connexion Google non configurée sur ce serveur
+     */
+    503: ApiErrorResponseDto;
+};
+
+export type OidcControllerAuthorizeError = OidcControllerAuthorizeErrors[keyof OidcControllerAuthorizeErrors];
+
+export type OidcControllerAuthorizeResponses = {
+    200: OidcAuthorizationDto;
+};
+
+export type OidcControllerAuthorizeResponse = OidcControllerAuthorizeResponses[keyof OidcControllerAuthorizeResponses];
+
 export type OidcControllerLinkData = {
     body?: never;
     path?: never;
@@ -576,6 +624,10 @@ export type OidcControllerExchangeData = {
 
 export type OidcControllerExchangeErrors = {
     400: ApiErrorResponseDto;
+    /**
+     * Compte désactivé par un administrateur
+     */
+    403: ApiErrorResponseDto;
 };
 
 export type OidcControllerExchangeError = OidcControllerExchangeErrors[keyof OidcControllerExchangeErrors];
