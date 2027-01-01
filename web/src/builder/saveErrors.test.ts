@@ -16,10 +16,10 @@ describe('saveErrorMessages', () => {
   });
 
   it('ask login on 401', () => {
-    expect(saveErrorMessages(401, undefined)).toEqual(['Session expired: please log in again.']);
+    expect(saveErrorMessages(401, undefined)).toEqual(['Session expirée : reconnecte-toi.']);
   });
 
   it('default message when server does not answer', () => {
-    expect(saveErrorMessages(undefined, undefined)).toEqual(["Can't save the workflow. Try again later."]);
+    expect(saveErrorMessages(undefined, undefined)).toEqual(["Impossible d'enregistrer le workflow. Réessaie plus tard."]);
   });
 });

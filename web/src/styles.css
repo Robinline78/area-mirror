@@ -665,6 +665,78 @@ optgroup {
   font-size: 1.1rem;
 }
 
+/* builder */
+.builder {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.builder-step {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 24px;
+  border-radius: 24px;
+}
+
+/* float: the title stays inside the card, not on its border */
+.builder-step legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.builder-branch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.builder-branch > .builder-step {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.builder-branch h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.builder-keys {
+  margin: 0;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.builder-keys code {
+  color: var(--sand);
+}
+
+.builder-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.builder-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--sand);
+}
+
+.builder-errors {
+  padding-left: 32px;
+}
+
 /* admin space */
 .admin-tabs,
 .admin-pager {

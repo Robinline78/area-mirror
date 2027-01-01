@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { aboutControllerGetAbout, workflowsControllerCreate, type AboutNodeDto } from '../api/client';
-import { buildNodes, OPERATORS, type Step } from '../builder/nodes';
+import { buildNodes, needsRight, OPERATORS, type Condition, type Step } from '../builder/nodes';
 import { saveErrorMessages } from '../builder/saveErrors';
 import { StepFields } from '../builder/StepFields';
 
@@ -13,8 +13,8 @@ export function BuilderPage() {
 
   useEffect(() => {
     aboutControllerGetAbout().then(({ data }) => {
-      if (!data) 
-        return setError('Impossible de charger les services. Réessayer plus tard.');
+      if (!data)
+        return setError('Impossible de charger les services. Réessaie plus tard.');
       setCatalog({
         triggers: data.services.flatMap((service) => service.actions),
         reactions: data.services.flatMap((service) => service.reactions),
@@ -22,15 +22,24 @@ export function BuilderPage() {
     });
   }, []);
 
-  if (error) 
-    return <p role="alert">{error}</p>;
-  if (!catalog) 
-    return <p>Chargement…</p>;
-  return <BuilderForm {...catalog} />;
+  return (
+    <>
+      <div className="page-head">
+        <h1 className="page-title">Nouveau workflow</h1>
+      </div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {!catalog && !error && <p>Chargement…</p>}
+      {catalog && <BuilderForm {...catalog} />}
+    </>
+  );
 }
 
 type ReactionsProps = {
-  branch: 'then' | 'else';
+  branch: 'main' | 'then' | 'else';
   title: string;
   choices: AboutNodeDto[];
   steps: Step[];
@@ -39,24 +48,26 @@ type ReactionsProps = {
 
 function Reactions({ branch, title, choices, steps, setSteps }: ReactionsProps) {
   return (
-    <section>
+    <section className="builder-branch">
       <h2>{title}</h2>
       {steps.map((step, index) => (
-        <div key={index}>
-          <StepFields
-            label={`Réaction ${branch}_${index + 1}`}
-            nodeKey={`${branch}_${index + 1}`}
-            choices={choices}
-            step={step}
-            onChange={(changed) => setSteps(steps.map((s, i) => (i === index ? changed : s)))}
-          />
-          <button type="button" onClick={() => setSteps(steps.filter((_, i) => i !== index))}>
-            Retirer {branch}_{index + 1}
-          </button>
-        </div>
+        <StepFields
+          key={index}
+          label={`Réaction ${branch}_${index + 1}`}
+          nodeKey={`${branch}_${index + 1}`}
+          choices={choices}
+          step={step}
+          onChange={(changed) => setSteps(steps.map((s, i) => (i === index ? changed : s)))}
+          onRemove={() => setSteps(steps.filter((_, i) => i !== index))}
+        />
       ))}
-      <button type="button" onClick={() => setSteps([...steps, { type: choices[0].type, values: {} }])}>
-        Add a reaction
+      <button
+        type="button"
+        className="admin-button"
+        aria-label={`Ajouter une réaction : ${title}`}
+        onClick={() => setSteps([...steps, { type: choices[0].type, values: {} }])}
+      >
+        Ajouter une réaction
       </button>
     </section>
   );
@@ -66,70 +77,114 @@ function BuilderForm({ triggers, reactions }: Catalog) {
   const [name, setName] = useState('');
   const [enabled, setEnabled] = useState(true);
   const [trigger, setTrigger] = useState<Step>({ type: triggers[0].type, values: {} });
-  const [condition, setCondition] = useState({ left: '', operator: 'eq', right: '' });
+  const [mainSteps, setMainSteps] = useState<Step[]>([{ type: reactions[0].type, values: {} }]);
+  const [withCondition, setWithCondition] = useState(false);
+  const [condition, setCondition] = useState<Condition>({ left: '', operator: 'eq', right: '' });
   const [thenSteps, setThenSteps] = useState<Step[]>([{ type: reactions[0].type, values: {} }]);
   const [elseSteps, setElseSteps] = useState<Step[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
   const [saved, setSaved] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const parametersOf = (type: string) =>
     [...triggers, ...reactions].find((node) => node.type === type)?.parameters ?? [];
 
-    async function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
     setErrors([]);
     setSaved('');
-    const nodes = buildNodes({ trigger, condition, thenSteps, elseSteps }, parametersOf);
+    setBusy(true);
+    const nodes = buildNodes(
+      { trigger, mainSteps, condition: withCondition ? condition : null, thenSteps, elseSteps },
+      parametersOf,
+    );
     const { data, error, response } = await workflowsControllerCreate({ body: { name, enabled, nodes } });
-    if (data) 
+    setBusy(false);
+    if (data)
       setSaved(`Workflow « ${data.name} » enregistré.`);
-    else 
+    else
       setErrors(saveErrorMessages(response?.status, error));
   }
 
   return (
-    <form onSubmit={submit}>
-      <h1>New Workflow</h1>
-      <label htmlFor="name">Name</label>
-      <input id="name" required value={name} onChange={(e) => setName(e.target.value)} />
-      <label>
-        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> Enable on save
+    <form className="builder" onSubmit={submit}>
+      <div className="field">
+        <label htmlFor="name">Nom</label>
+        <input id="name" required value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+
+      <StepFields label="Déclencheur" nodeKey="trigger" choices={triggers} step={trigger} onChange={setTrigger} />
+      <Reactions branch="main" title="Ensuite" choices={reactions} steps={mainSteps} setSteps={setMainSteps} />
+
+      <label className="builder-check">
+        <input type="checkbox" checked={withCondition} onChange={(e) => setWithCondition(e.target.checked)} />
+        Ajouter une condition
       </label>
-      <StepFields label="Trigger" nodeKey="trigger" choices={triggers} step={trigger} onChange={setTrigger} />
-      <fieldset>
-        <legend>Condition</legend>
-        <label htmlFor="left">Value</label>
-        <input
-          id="left"
-          required
-          placeholder="{{ trigger.time }}"
-          value={condition.left}
-          onChange={(e) => setCondition({ ...condition, left: e.target.value })}
-        />
-        <label htmlFor="operator">Operator</label>
-        <select
-          id="operator"
-          value={condition.operator}
-          onChange={(e) => setCondition({ ...condition, operator: e.target.value })}
-        >
-          {OPERATORS.map((operator) => (
-            <option key={operator}>{operator}</option>
-          ))}
-        </select>
-        <label htmlFor="right">Compared to</label>
-        <input id="right" value={condition.right} onChange={(e) => setCondition({ ...condition, right: e.target.value })} />
-      </fieldset>
-      <Reactions branch="then" title="If true" choices={reactions} steps={thenSteps} setSteps={setThenSteps} />
-      <Reactions branch="else" title="Else" choices={reactions} steps={elseSteps} setSteps={setElseSteps} />
+
+      {withCondition && (
+        <>
+          <fieldset className="builder-step glass">
+            <legend>Condition</legend>
+            <div className="field">
+              <label htmlFor="left">Valeur</label>
+              <input
+                id="left"
+                required
+                placeholder="{{ trigger.time }}"
+                value={condition.left}
+                onChange={(e) => setCondition({ ...condition, left: e.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="operator">Opérateur</label>
+              <select
+                id="operator"
+                value={condition.operator}
+                onChange={(e) => setCondition({ ...condition, operator: e.target.value })}
+              >
+                {Object.entries(OPERATORS).map(([operator, label]) => (
+                  <option key={operator} value={operator}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {needsRight(condition.operator) && (
+              <div className="field">
+                <label htmlFor="right">Comparée à</label>
+                <input
+                  id="right"
+                  value={condition.right}
+                  onChange={(e) => setCondition({ ...condition, right: e.target.value })}
+                />
+              </div>
+            )}
+          </fieldset>
+          <Reactions branch="then" title="Si c'est vrai" choices={reactions} steps={thenSteps} setSteps={setThenSteps} />
+          <Reactions branch="else" title="Sinon" choices={reactions} steps={elseSteps} setSteps={setElseSteps} />
+        </>
+      )}
+
+      <label className="builder-check">
+        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+        Activer dès l'enregistrement
+      </label>
+
       {errors.length > 0 && (
-        <ul role="alert">
+        <ul className="form-error builder-errors" role="alert">
           {errors.map((message) => (
             <li key={message}>{message}</li>
           ))}
         </ul>
       )}
-      {saved && <p role="status">{saved}</p>}
-      <button type="submit">Save</button>
+      <p className="admin-done" role="status">
+        {saved}
+      </p>
+      <div>
+        <button type="submit" className="btn-arrow glass" disabled={busy}>
+          {busy ? 'Enregistrement…' : 'Enregistrer'}
+        </button>
+      </div>
     </form>
   );
 }

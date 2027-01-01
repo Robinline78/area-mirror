@@ -6,8 +6,8 @@ export function saveErrorMessages(status: number | undefined, error: ApiErrorRes
     return error.errors.map(({ nodeKey, message }) => (nodeKey ? `${nodeKey} : ${message}` : message));
   }
   if (status === 401)
-        return ['Session expired: please log in again.'];
+        return ['Session expirée : reconnecte-toi.'];
   if (status === 422 && error)
         return [error.message];
-  return ["Can't save the workflow. Try again later."];
+  return ["Impossible d'enregistrer le workflow. Réessaie plus tard."];
 }
