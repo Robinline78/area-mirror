@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { healthControllerCheck } from '../api/client';
 import { useSession } from '../auth/session';
 
@@ -14,6 +14,9 @@ export function HomePage() {
       setStatus(response?.ok ? 'disponible' : 'indisponible'),
     );
   }, []);
+
+  if (searchParams.has('oauth'))
+    return <Navigate to={`/services?${searchParams}`} replace />;
 
   return (
     <section className="home">

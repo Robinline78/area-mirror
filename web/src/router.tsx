@@ -12,6 +12,7 @@ import { AdminLogPage } from './pages/AdminLogPage';
 import { AdminServicesPage } from './pages/AdminServicesPage';
 import { AdminUserPage } from './pages/AdminUserPage';
 import { AdminUsersPage } from './pages/AdminUsersPage';
+import { ServicesPage } from './pages/ServicesPage';
 
 export const router = createBrowserRouter([
   {
@@ -23,6 +24,7 @@ export const router = createBrowserRouter([
       { path: '/login', element: <LoginPage /> },
       { path: '/workflows', element: <WorkflowsPage /> },
       { path: '/workflows/new', element: <BuilderPage /> },
+      { path: '/services', element: <ServicesPage /> },
       {
         path: '/admin',
         element: <AdminLayout />,
