@@ -39,7 +39,7 @@ export default function ServicesScreen() {
         ),
       );
     } catch {
-      return t('services.browserFailed');
+      return t('common.browserFailed');
     }
     if (result === null) return '';
     if (!result.ok) return t(ERROR_MESSAGES[result.error]);

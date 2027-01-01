@@ -14,7 +14,7 @@ import {
   requestOAuthToken,
   revokeOAuthToken,
 } from './oauth-protocol.js';
-import { parseReturnUrl } from './return-url.js';
+import { parseReturnUrl } from '../../common/return-url.js';
 
 const STATE_TTL_MS = 10 * 60 * 1000;
 

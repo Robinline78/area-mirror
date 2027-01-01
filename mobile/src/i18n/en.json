@@ -4,7 +4,8 @@
     "settingsLink": "Settings: server address and language",
     "serverAddressMissing": "Set the server address first.",
     "unreachable": "Server unreachable. Check the server address.",
-    "serverError": "The server returned an error. Try again later."
+    "serverError": "The server returned an error. Try again later.",
+    "browserFailed": "The browser could not be opened."
   },
   "language": {
     "title": "Language",
@@ -17,11 +18,16 @@
     "password": "Password",
     "submit": "Sign in",
     "pending": "Signing in…",
+    "google": "Continue with Google",
+    "googlePending": "Signing in with Google…",
     "toRegister": "No account yet? Create one",
     "errors": {
       "invalidInput": "Enter a valid email and your password.",
       "wrongCredentials": "Wrong email or password, or account not confirmed yet (see the link sent by email).",
-      "disabled": "This account has been disabled by an administrator."
+      "disabled": "This account has been disabled by an administrator.",
+      "googleNotFinished": "Google sign-in was not completed. Try again.",
+      "googleLinkRequired": "An AREA account already uses this email. Sign in with your password. To use Google afterwards, link it to that account from the website.",
+      "googleNotConfigured": "Google sign-in is not available on this server."
     }
   },
   "register": {
@@ -97,8 +103,7 @@
     "connected": "{{name}} is connected.",
     "notFinished": "{{name}} is not connected: the authorization was not completed.",
     "disconnected": "{{name}} is disconnected.",
-    "notRevoked": "{{name}} is disconnected from AREA, but the service did not confirm that access was removed. You can remove it in your {{name}} account settings.",
-    "browserFailed": "The browser could not be opened."
+    "notRevoked": "{{name}} is disconnected from AREA, but the service did not confirm that access was removed. You can remove it in your {{name}} account settings."
   },
   "settings": {
     "screenTitle": "Settings",

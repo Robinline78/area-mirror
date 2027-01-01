@@ -79,6 +79,22 @@ Sans session, l'app ouvre l'écran de connexion. Le parcours :
 5. « Se déconnecter » : `POST /auth/logout` annule la session sur le serveur, puis l'app efface
    le token du téléphone. Si le serveur ne répond pas, le token est effacé quand même.
 
+### Avec Google
+
+« Continuer avec Google » ouvre la page de Google dans le navigateur du téléphone, puis revient
+dans l'app par `area://login`. Le serveur y met un code à usage unique, jamais la session.
+
+Une autre app pourrait déclarer le même lien et recevoir ce code. Il ne lui servirait à rien :
+l'app garde une valeur secrète, n'en envoie que l'empreinte au départ
+(`POST /auth/oidc/google/authorize`), et le serveur exige cette valeur pour échanger le code
+(`POST /auth/oidc/exchange`). C'est le principe de PKCE.
+
+Si un compte avec mot de passe existe déjà pour cet email, l'app demande de se connecter avec ce
+mot de passe. Google se lie ensuite à ce compte depuis le client web (« Lier Google »).
+
+Pour essayer avec un serveur local, suivre les mêmes étapes que pour les services
+([ci-dessous](#essayer-sur-un-téléphone-avec-un-serveur-local)).
+
 ## Workflows
 
 L'accueil liste les workflows du compte (`GET /workflows`). Le mobile ne les construit pas : on
@@ -185,11 +201,13 @@ Le dossier `generated/` est versionné : le build de l'APK n'a pas besoin du ser
   `+not-found.tsx` = page introuvable, `+native-intent.ts` = liens `area://` reçus par l'app).
 - `src/api/` : l'accès au serveur. `address.ts` (validation de l'adresse) et `health.ts`
   (appel à `/health`) n'importent pas React Native, ils se testent sans téléphone ;
-  `auth.ts` (inscription et connexion), `workflows.ts` (liste et interrupteur), `runs.ts`
-  (historique des exécutions) et `services.ts` (services et connexions) non plus ;
+  `auth.ts` (inscription et connexion), `google.ts` (connexion avec Google), `workflows.ts` (liste
+  et interrupteur), `runs.ts` (historique des exécutions) et `services.ts` (services et
+  connexions) non plus ;
   ces fichiers appellent le client généré (`generated/`, voir « Client API »), avec les outils
   communs de `request.ts` (en-tête de session, délai maximum) ; `storage.ts` range l'adresse du
   serveur, `session.ts` le token de session.
+- `src/pkce.ts` : la valeur secrète et l'empreinte de la connexion avec Google.
 - `src/useServerData.ts` : charge les données d'un écran et gère la session expirée.
 - `src/runs/` : ce que partagent les deux écrans de l'historique (dates et durées, affichage d'un
   résultat).

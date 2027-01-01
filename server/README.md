@@ -48,7 +48,14 @@ Pour remplir la base avec un compte et des workflows de démo :
 - `GET /auth/oidc/google` démarre une connexion Google OIDC. Le callback vérifie
   `state`, PKCE, `nonce` et la signature du jeton d’identité Google. Le web
   échange ensuite un code à usage unique contre une session AREA via
-  `POST /auth/oidc/exchange` ; le Bearer n’est jamais placé dans l’URL.
+  `POST /auth/oidc/exchange` ; le Bearer n’est jamais placé dans l’URL. Un
+  compte désactivé reçoit `403`.
+- `POST /auth/oidc/google/authorize` démarre la même connexion depuis l'app
+  mobile, avec `{"returnUrl":"area://login","codeChallenge":"..."}`. Le code à
+  usage unique revient par ce lien, qu'une autre app du téléphone pourrait
+  recevoir : il ne s'échange qu'avec le `codeVerifier` dont `codeChallenge` est
+  l'empreinte SHA-256 en base64url (PKCE). Toute adresse de retour autre que
+  celle de l'app est refusée (`422`).
 - `POST /auth/oidc/google/link` (Bearer AREA requis) lie Google au compte
   actuellement connecté. Une identité déjà liée à un autre compte est refusée.
 - `POST /services/:serviceId/oauth/authorize` est protégé par le Bearer AREA et

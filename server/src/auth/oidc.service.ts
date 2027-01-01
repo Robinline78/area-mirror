@@ -1,10 +1,13 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   ServiceUnavailableException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { createHash, createPublicKey, randomBytes, verify } from 'node:crypto';
+import { parseReturnUrl } from '../common/return-url.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 const PROVIDER = 'google';
@@ -14,6 +17,12 @@ const JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 const STATE_TTL_MS = 10 * 60 * 1000;
 const LOGIN_CODE_TTL_MS = 2 * 60 * 1000;
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Un SHA-256 en base64url fait toujours 43 caractères. */
+const CHALLENGE = /^[\w-]{43}$/;
+
+/** Ce que l'app mobile envoie : où revenir, et le défi PKCE qui protège son code de connexion. */
+type MobileApp = { returnUrl: string; appChallenge: string };
 
 type GoogleClaims = {
   sub?: unknown;
@@ -30,7 +39,23 @@ type GoogleClaims = {
 export class OidcService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async authorizationUrl(linkUserId?: string): Promise<string> {
+  /**
+   * Connexion depuis l'app mobile. Le code de connexion lui revient par un lien `area://`, qu'une
+   * autre app du téléphone pourrait recevoir : il ne s'échange qu'avec la valeur secrète dont
+   * `codeChallenge` est l'empreinte, et que seule l'app connaît.
+   */
+  async mobileAuthorizationUrl(requestedReturnUrl: unknown, codeChallenge: unknown): Promise<string> {
+    const returnUrl = parseReturnUrl(requestedReturnUrl);
+    if (returnUrl === undefined) {
+      throw new UnprocessableEntityException('returnUrl is required');
+    }
+    if (typeof codeChallenge !== 'string' || !CHALLENGE.test(codeChallenge)) {
+      throw new UnprocessableEntityException('codeChallenge must be a base64url SHA-256');
+    }
+    return this.authorizationUrl(undefined, { returnUrl, appChallenge: codeChallenge });
+  }
+
+  async authorizationUrl(linkUserId?: string, mobileApp?: MobileApp): Promise<string> {
     const config = this.config();
     const state = randomBytes(32).toString('base64url');
     const nonce = randomBytes(32).toString('base64url');
@@ -45,6 +70,7 @@ export class OidcService {
         nonce,
         codeVerifier,
         linkUserId: linkUserId ?? null,
+        ...mobileApp,
         expiresAt: new Date(now.getTime() + STATE_TTL_MS),
       },
     });
@@ -59,6 +85,16 @@ export class OidcService {
     url.searchParams.set('code_challenge', hash(codeVerifier, 'base64url'));
     url.searchParams.set('code_challenge_method', 'S256');
     return url.toString();
+  }
+
+  /** L'adresse de l'app mobile, ou null pour le web. À lire avant completeAuthorization, qui efface la demande. */
+  async returnUrlOf(state: string | undefined): Promise<string | null> {
+    if (typeof state !== 'string') return null;
+    const authorization = await this.prisma.oidcAuthorizationState.findUnique({
+      where: { stateHash: hash(state) },
+      select: { returnUrl: true },
+    });
+    return authorization?.returnUrl ?? null;
   }
 
   async completeAuthorization(
@@ -121,13 +157,14 @@ export class OidcService {
       data: {
         codeHash: hash(loginCode),
         userId: user.id,
+        appChallenge: authorization.appChallenge,
         expiresAt: new Date(Date.now() + LOGIN_CODE_TTL_MS),
       },
     });
     return { loginCode, linked: false };
   }
 
-  async exchangeLoginCode(code: string) {
+  async exchangeLoginCode(code: unknown, codeVerifier?: unknown) {
     if (typeof code !== 'string' || code.length < 32 || code.length > 128) {
       throw new BadRequestException('A valid OIDC login code is required');
     }
@@ -136,6 +173,11 @@ export class OidcService {
     if (!loginCode || loginCode.expiresAt <= new Date()) {
       throw new BadRequestException('OIDC login code is invalid or expired');
     }
+    // Vérifié avant d'effacer le code : une app qui l'aurait intercepté ne peut pas l'annuler.
+    // Un code du web envoyé avec une valeur secrète est refusé aussi : il ne vient pas de l'app.
+    if (challengeOf(codeVerifier) !== loginCode.appChallenge) {
+      throw new BadRequestException('OIDC login code was requested by another client');
+    }
     const consumed = await this.prisma.oidcLoginCode.deleteMany({
       where: { codeHash, expiresAt: { gt: new Date() } },
     });
@@ -143,6 +185,9 @@ export class OidcService {
 
     const user = await this.prisma.user.findUnique({ where: { id: loginCode.userId } });
     if (!user) throw new BadRequestException('AREA account no longer exists');
+    if (user.disabledAt) {
+      throw new ForbiddenException('This account has been disabled');
+    }
     const sessionToken = randomBytes(32).toString('base64url');
     await this.prisma.authSession.create({
       data: {
@@ -268,6 +313,15 @@ export class OidcService {
 
 function hash(value: string, encoding: 'hex' | 'base64url' = 'hex'): string {
   return createHash('sha256').update(value).digest(encoding);
+}
+
+/** L'empreinte à comparer à celle reçue au départ. null : le client n'a envoyé aucune valeur secrète. */
+function challengeOf(codeVerifier: unknown): string | null {
+  if (codeVerifier === undefined || codeVerifier === null) return null;
+  if (typeof codeVerifier !== 'string') {
+    throw new BadRequestException('codeVerifier must be a string');
+  }
+  return hash(codeVerifier, 'base64url');
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -4,7 +4,8 @@
     "settingsLink": "Réglages : adresse du serveur et langue",
     "serverAddressMissing": "Réglez d'abord l'adresse du serveur.",
     "unreachable": "Serveur injoignable. Vérifiez l'adresse du serveur.",
-    "serverError": "Le serveur a renvoyé une erreur. Réessayez plus tard."
+    "serverError": "Le serveur a renvoyé une erreur. Réessayez plus tard.",
+    "browserFailed": "Le navigateur n'a pas pu s'ouvrir."
   },
   "language": {
     "title": "Langue",
@@ -17,11 +18,16 @@
     "password": "Mot de passe",
     "submit": "Se connecter",
     "pending": "Connexion…",
+    "google": "Continuer avec Google",
+    "googlePending": "Connexion avec Google…",
     "toRegister": "Pas encore de compte ? Créer un compte",
     "errors": {
       "invalidInput": "Saisissez un email valide et votre mot de passe.",
       "wrongCredentials": "Email ou mot de passe incorrect, ou compte pas encore confirmé (voir le lien reçu par email).",
-      "disabled": "Ce compte a été désactivé par un administrateur."
+      "disabled": "Ce compte a été désactivé par un administrateur.",
+      "googleNotFinished": "La connexion avec Google n'a pas été terminée. Réessayez.",
+      "googleLinkRequired": "Un compte AREA existe déjà avec cet email. Connectez-vous avec votre mot de passe. Pour utiliser Google ensuite, liez-le à ce compte depuis le site web.",
+      "googleNotConfigured": "La connexion avec Google n'est pas disponible sur ce serveur."
     }
   },
   "register": {
@@ -97,8 +103,7 @@
     "connected": "{{name}} est connecté.",
     "notFinished": "{{name}} n'est pas connecté : l'autorisation n'a pas été terminée.",
     "disconnected": "{{name}} est déconnecté.",
-    "notRevoked": "{{name}} est déconnecté d'AREA, mais le service n'a pas confirmé le retrait de l'accès. Vous pouvez le retirer dans les réglages de votre compte {{name}}.",
-    "browserFailed": "Le navigateur n'a pas pu s'ouvrir."
+    "notRevoked": "{{name}} est déconnecté d'AREA, mais le service n'a pas confirmé le retrait de l'accès. Vous pouvez le retirer dans les réglages de votre compte {{name}}."
   },
   "settings": {
     "screenTitle": "Réglages",
