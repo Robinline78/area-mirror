@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AboutControllerGetAboutData, AboutControllerGetAboutResponses, AuthControllerConfirmEmailData, AuthControllerConfirmEmailErrors, AuthControllerConfirmEmailResponses, AuthControllerLoginData, AuthControllerLoginErrors, AuthControllerLoginResponses, AuthControllerLogoutData, AuthControllerLogoutErrors, AuthControllerLogoutResponses, AuthControllerMeData, AuthControllerMeErrors, AuthControllerMeResponses, AuthControllerRegisterData, AuthControllerRegisterErrors, AuthControllerRegisterResponses, HealthControllerCheckData, HealthControllerCheckErrors, HealthControllerCheckResponses, WorkflowsControllerCreateData, WorkflowsControllerCreateErrors, WorkflowsControllerCreateResponses, WorkflowsControllerGetData, WorkflowsControllerGetErrors, WorkflowsControllerGetResponses, WorkflowsControllerGetRunData, WorkflowsControllerGetRunErrors, WorkflowsControllerGetRunResponses, WorkflowsControllerListData, WorkflowsControllerListResponses, WorkflowsControllerListRunsData, WorkflowsControllerListRunsErrors, WorkflowsControllerListRunsResponses, WorkflowsControllerRemoveData, WorkflowsControllerRemoveErrors, WorkflowsControllerRemoveResponses, WorkflowsControllerSetEnabledData, WorkflowsControllerSetEnabledErrors, WorkflowsControllerSetEnabledResponses, WorkflowsControllerUpdateData, WorkflowsControllerUpdateErrors, WorkflowsControllerUpdateResponses } from './types.gen';
+import type { AboutControllerGetAboutData, AboutControllerGetAboutResponses, AdminControllerGetRunData, AdminControllerGetRunErrors, AdminControllerGetRunResponses, AdminControllerGetUserData, AdminControllerGetUserErrors, AdminControllerGetUserResponses, AdminControllerListLogData, AdminControllerListLogErrors, AdminControllerListLogResponses, AdminControllerListRunsData, AdminControllerListRunsErrors, AdminControllerListRunsResponses, AdminControllerListServicesData, AdminControllerListServicesErrors, AdminControllerListServicesResponses, AdminControllerListUsersData, AdminControllerListUsersErrors, AdminControllerListUsersResponses, AdminControllerListWorkflowsData, AdminControllerListWorkflowsErrors, AdminControllerListWorkflowsResponses, AdminControllerSetServiceEnabledData, AdminControllerSetServiceEnabledErrors, AdminControllerSetServiceEnabledResponses, AdminControllerSetUserEnabledData, AdminControllerSetUserEnabledErrors, AdminControllerSetUserEnabledResponses, AuthControllerConfirmEmailData, AuthControllerConfirmEmailErrors, AuthControllerConfirmEmailResponses, AuthControllerLoginData, AuthControllerLoginErrors, AuthControllerLoginResponses, AuthControllerLogoutData, AuthControllerLogoutErrors, AuthControllerLogoutResponses, AuthControllerMeData, AuthControllerMeErrors, AuthControllerMeResponses, AuthControllerRegisterData, AuthControllerRegisterErrors, AuthControllerRegisterResponses, HealthControllerCheckData, HealthControllerCheckErrors, HealthControllerCheckResponses, OAuthControllerAuthorizeData, OAuthControllerAuthorizeErrors, OAuthControllerAuthorizeResponses, OAuthControllerCallbackData, OAuthControllerSubscriptionData, OAuthControllerSubscriptionErrors, OAuthControllerSubscriptionResponses, OAuthControllerUnsubscribeData, OAuthControllerUnsubscribeErrors, OAuthControllerUnsubscribeResponses, OidcControllerCallbackData, OidcControllerExchangeData, OidcControllerExchangeErrors, OidcControllerExchangeResponses, OidcControllerLinkData, OidcControllerLinkErrors, OidcControllerLinkResponses, OidcControllerLoginData, WorkflowsControllerCreateData, WorkflowsControllerCreateErrors, WorkflowsControllerCreateResponses, WorkflowsControllerGetData, WorkflowsControllerGetErrors, WorkflowsControllerGetResponses, WorkflowsControllerGetRunData, WorkflowsControllerGetRunErrors, WorkflowsControllerGetRunResponses, WorkflowsControllerListData, WorkflowsControllerListResponses, WorkflowsControllerListRunsData, WorkflowsControllerListRunsErrors, WorkflowsControllerListRunsResponses, WorkflowsControllerRemoveData, WorkflowsControllerRemoveErrors, WorkflowsControllerRemoveResponses, WorkflowsControllerSetEnabledData, WorkflowsControllerSetEnabledErrors, WorkflowsControllerSetEnabledResponses, WorkflowsControllerUpdateData, WorkflowsControllerUpdateErrors, WorkflowsControllerUpdateResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -78,9 +78,76 @@ export const authControllerLogout = <ThrowOnError extends boolean = false>(optio
 });
 
 /**
+ * Commencer une connexion avec Google
+ */
+export const oidcControllerLogin = <ThrowOnError extends boolean = false>(options?: Options<OidcControllerLoginData, ThrowOnError>): RequestResult<unknown, unknown, ThrowOnError> => (options?.client ?? client).get<unknown, unknown, ThrowOnError>({ url: '/auth/oidc/google', ...options });
+
+/**
+ * Callback OIDC de Google
+ */
+export const oidcControllerCallback = <ThrowOnError extends boolean = false>(options?: Options<OidcControllerCallbackData, ThrowOnError>): RequestResult<unknown, unknown, ThrowOnError> => (options?.client ?? client).get<unknown, unknown, ThrowOnError>({ url: '/auth/oidc/callback/google', ...options });
+
+/**
+ * Lier Google au compte AREA connecté
+ */
+export const oidcControllerLink = <ThrowOnError extends boolean = false>(options?: Options<OidcControllerLinkData, ThrowOnError>): RequestResult<OidcControllerLinkResponses, OidcControllerLinkErrors, ThrowOnError> => (options?.client ?? client).post<OidcControllerLinkResponses, OidcControllerLinkErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/auth/oidc/google/link',
+    ...options
+});
+
+/**
+ * Échanger le code OIDC à usage unique contre une session AREA
+ */
+export const oidcControllerExchange = <ThrowOnError extends boolean = false>(options: Options<OidcControllerExchangeData, ThrowOnError>): RequestResult<OidcControllerExchangeResponses, OidcControllerExchangeErrors, ThrowOnError> => (options.client ?? client).post<OidcControllerExchangeResponses, OidcControllerExchangeErrors, ThrowOnError>({
+    url: '/auth/oidc/exchange',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Découvrir les services, actions et réactions disponibles
  */
 export const aboutControllerGetAbout = <ThrowOnError extends boolean = false>(options?: Options<AboutControllerGetAboutData, ThrowOnError>): RequestResult<AboutControllerGetAboutResponses, unknown, ThrowOnError> => (options?.client ?? client).get<AboutControllerGetAboutResponses, unknown, ThrowOnError>({ url: '/about.json', ...options });
+
+/**
+ * Préparer la connexion OAuth et obtenir son URL de redirection
+ */
+export const oAuthControllerAuthorize = <ThrowOnError extends boolean = false>(options: Options<OAuthControllerAuthorizeData, ThrowOnError>): RequestResult<OAuthControllerAuthorizeResponses, OAuthControllerAuthorizeErrors, ThrowOnError> => (options.client ?? client).post<OAuthControllerAuthorizeResponses, OAuthControllerAuthorizeErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/services/{serviceId}/oauth/authorize',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Recevoir le retour du fournisseur OAuth
+ */
+export const oAuthControllerCallback = <ThrowOnError extends boolean = false>(options: Options<OAuthControllerCallbackData, ThrowOnError>): RequestResult<unknown, unknown, ThrowOnError> => (options.client ?? client).get<unknown, unknown, ThrowOnError>({ url: '/services/oauth/callback/{serviceId}', ...options });
+
+/**
+ * Se déconnecter d’un service et révoquer son jeton
+ */
+export const oAuthControllerUnsubscribe = <ThrowOnError extends boolean = false>(options: Options<OAuthControllerUnsubscribeData, ThrowOnError>): RequestResult<OAuthControllerUnsubscribeResponses, OAuthControllerUnsubscribeErrors, ThrowOnError> => (options.client ?? client).delete<OAuthControllerUnsubscribeResponses, OAuthControllerUnsubscribeErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/services/{serviceId}/subscription',
+    ...options
+});
+
+/**
+ * Consulter l’état de la connexion à un service
+ */
+export const oAuthControllerSubscription = <ThrowOnError extends boolean = false>(options: Options<OAuthControllerSubscriptionData, ThrowOnError>): RequestResult<OAuthControllerSubscriptionResponses, OAuthControllerSubscriptionErrors, ThrowOnError> => (options.client ?? client).get<OAuthControllerSubscriptionResponses, OAuthControllerSubscriptionErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/services/{serviceId}/subscription',
+    ...options
+});
 
 /**
  * Lister les workflows du compte courant
@@ -163,5 +230,94 @@ export const workflowsControllerListRuns = <ThrowOnError extends boolean = false
 export const workflowsControllerGetRun = <ThrowOnError extends boolean = false>(options: Options<WorkflowsControllerGetRunData, ThrowOnError>): RequestResult<WorkflowsControllerGetRunResponses, WorkflowsControllerGetRunErrors, ThrowOnError> => (options.client ?? client).get<WorkflowsControllerGetRunResponses, WorkflowsControllerGetRunErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/workflows/{id}/runs/{runId}',
+    ...options
+});
+
+/**
+ * Lister les comptes, du plus récent au plus ancien
+ */
+export const adminControllerListUsers = <ThrowOnError extends boolean = false>(options?: Options<AdminControllerListUsersData, ThrowOnError>): RequestResult<AdminControllerListUsersResponses, AdminControllerListUsersErrors, ThrowOnError> => (options?.client ?? client).get<AdminControllerListUsersResponses, AdminControllerListUsersErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/users',
+    ...options
+});
+
+/**
+ * Lire un compte et l’état de ses connexions, sans ses jetons
+ */
+export const adminControllerGetUser = <ThrowOnError extends boolean = false>(options: Options<AdminControllerGetUserData, ThrowOnError>): RequestResult<AdminControllerGetUserResponses, AdminControllerGetUserErrors, ThrowOnError> => (options.client ?? client).get<AdminControllerGetUserResponses, AdminControllerGetUserErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/users/{id}',
+    ...options
+});
+
+/**
+ * Désactiver un compte (sessions fermées, workflows arrêtés) ou le réactiver
+ */
+export const adminControllerSetUserEnabled = <ThrowOnError extends boolean = false>(options: Options<AdminControllerSetUserEnabledData, ThrowOnError>): RequestResult<AdminControllerSetUserEnabledResponses, AdminControllerSetUserEnabledErrors, ThrowOnError> => (options.client ?? client).patch<AdminControllerSetUserEnabledResponses, AdminControllerSetUserEnabledErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/users/{id}/enabled',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Consulter les workflows d’un compte, paramètres sensibles masqués
+ */
+export const adminControllerListWorkflows = <ThrowOnError extends boolean = false>(options: Options<AdminControllerListWorkflowsData, ThrowOnError>): RequestResult<AdminControllerListWorkflowsResponses, AdminControllerListWorkflowsErrors, ThrowOnError> => (options.client ?? client).get<AdminControllerListWorkflowsResponses, AdminControllerListWorkflowsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/users/{id}/workflows',
+    ...options
+});
+
+/**
+ * Lire l’historique des exécutions d’un workflow
+ */
+export const adminControllerListRuns = <ThrowOnError extends boolean = false>(options: Options<AdminControllerListRunsData, ThrowOnError>): RequestResult<AdminControllerListRunsResponses, AdminControllerListRunsErrors, ThrowOnError> => (options.client ?? client).get<AdminControllerListRunsResponses, AdminControllerListRunsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/users/{id}/workflows/{workflowId}/runs',
+    ...options
+});
+
+/**
+ * Lire une exécution et le résultat de chaque nœud
+ */
+export const adminControllerGetRun = <ThrowOnError extends boolean = false>(options: Options<AdminControllerGetRunData, ThrowOnError>): RequestResult<AdminControllerGetRunResponses, AdminControllerGetRunErrors, ThrowOnError> => (options.client ?? client).get<AdminControllerGetRunResponses, AdminControllerGetRunErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/users/{id}/workflows/{workflowId}/runs/{runId}',
+    ...options
+});
+
+/**
+ * Lister les services, leur état et leur utilisation
+ */
+export const adminControllerListServices = <ThrowOnError extends boolean = false>(options?: Options<AdminControllerListServicesData, ThrowOnError>): RequestResult<AdminControllerListServicesResponses, AdminControllerListServicesErrors, ThrowOnError> => (options?.client ?? client).get<AdminControllerListServicesResponses, AdminControllerListServicesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/services',
+    ...options
+});
+
+/**
+ * Désactiver un service (les workflows qui en dépendent s’arrêtent) ou le réactiver
+ */
+export const adminControllerSetServiceEnabled = <ThrowOnError extends boolean = false>(options: Options<AdminControllerSetServiceEnabledData, ThrowOnError>): RequestResult<AdminControllerSetServiceEnabledResponses, AdminControllerSetServiceEnabledErrors, ThrowOnError> => (options.client ?? client).patch<AdminControllerSetServiceEnabledResponses, AdminControllerSetServiceEnabledErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/services/{id}/enabled',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Lire le journal des actions d’administration
+ */
+export const adminControllerListLog = <ThrowOnError extends boolean = false>(options?: Options<AdminControllerListLogData, ThrowOnError>): RequestResult<AdminControllerListLogResponses, AdminControllerListLogErrors, ThrowOnError> => (options?.client ?? client).get<AdminControllerListLogResponses, AdminControllerListLogErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/log',
     ...options
 });

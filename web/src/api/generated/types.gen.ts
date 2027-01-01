@@ -83,6 +83,22 @@ export type SessionResponseDto = {
     user: SessionUserDto;
 };
 
+export type OidcExchangeDto = {
+    /**
+     * Short-lived, single-use code returned to the web callback
+     */
+    code: string;
+};
+
+export type OidcExchangeResponseDto = {
+    sessionToken: string;
+    tokenType: string;
+    expiresIn: number;
+    user: {
+        [key: string]: unknown;
+    };
+};
+
 export type AboutParameterDto = {
     name: string;
     type: 'string' | 'number' | 'boolean' | 'object';
@@ -114,6 +130,13 @@ export type AboutResponseDto = {
      */
     schemaVersion: string;
     services: Array<AboutServiceDto>;
+};
+
+export type OAuthAuthorizeDto = {
+    /**
+     * Adresse de l’app mobile où revenir après l’autorisation. Absente : retour vers le client web.
+     */
+    returnUrl?: string;
 };
 
 export type OAuthAuthorizationDto = {
@@ -510,6 +533,59 @@ export type AuthControllerLogoutResponses = {
 
 export type AuthControllerLogoutResponse = AuthControllerLogoutResponses[keyof AuthControllerLogoutResponses];
 
+export type OidcControllerLoginData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/oidc/google';
+};
+
+export type OidcControllerCallbackData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/oidc/callback/google';
+};
+
+export type OidcControllerLinkData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/oidc/google/link';
+};
+
+export type OidcControllerLinkErrors = {
+    401: ApiErrorResponseDto;
+};
+
+export type OidcControllerLinkError = OidcControllerLinkErrors[keyof OidcControllerLinkErrors];
+
+export type OidcControllerLinkResponses = {
+    /**
+     * URL Google pour confirmer la liaison
+     */
+    200: unknown;
+};
+
+export type OidcControllerExchangeData = {
+    body: OidcExchangeDto;
+    path?: never;
+    query?: never;
+    url: '/auth/oidc/exchange';
+};
+
+export type OidcControllerExchangeErrors = {
+    400: ApiErrorResponseDto;
+};
+
+export type OidcControllerExchangeError = OidcControllerExchangeErrors[keyof OidcControllerExchangeErrors];
+
+export type OidcControllerExchangeResponses = {
+    200: OidcExchangeResponseDto;
+};
+
+export type OidcControllerExchangeResponse = OidcControllerExchangeResponses[keyof OidcControllerExchangeResponses];
+
 export type AboutControllerGetAboutData = {
     body?: never;
     path?: never;
@@ -527,7 +603,7 @@ export type AboutControllerGetAboutResponses = {
 export type AboutControllerGetAboutResponse = AboutControllerGetAboutResponses[keyof AboutControllerGetAboutResponses];
 
 export type OAuthControllerAuthorizeData = {
-    body?: never;
+    body?: OAuthAuthorizeDto;
     path: {
         serviceId: string;
     };
@@ -540,6 +616,10 @@ export type OAuthControllerAuthorizeErrors = {
      * Session absente, invalide ou expirée
      */
     401: ApiErrorResponseDto;
+    /**
+     * Adresse de retour refusée
+     */
+    422: ApiErrorResponseDto;
     /**
      * OAuth non configuré pour ce service
      */

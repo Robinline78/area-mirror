@@ -147,6 +147,7 @@ model OAuthAuthorizationState {
   serviceId    String
   service      Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   codeVerifier String?  // PKCE verifier, conservé uniquement le temps du parcours OAuth
+  returnUrl    String?  // adresse de l'app mobile où revenir ; null : le client web
   createdAt    DateTime @default(now())
   expiresAt    DateTime
 

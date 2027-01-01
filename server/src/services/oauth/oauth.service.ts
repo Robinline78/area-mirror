@@ -14,6 +14,7 @@ import {
   requestOAuthToken,
   revokeOAuthToken,
 } from './oauth-protocol.js';
+import { parseReturnUrl } from './return-url.js';
 
 const STATE_TTL_MS = 10 * 60 * 1000;
 
@@ -24,8 +25,13 @@ export class OAuthService {
     private readonly catalog: ServiceCatalog,
   ) {}
 
-  async authorizationUrl(userId: string, serviceId: string): Promise<string> {
+  async authorizationUrl(
+    userId: string,
+    serviceId: string,
+    requestedReturnUrl?: unknown,
+  ): Promise<string> {
     const config = this.configFor(serviceId);
+    const returnUrl = parseReturnUrl(requestedReturnUrl);
     const now = new Date();
     await this.prisma.oAuthAuthorizationState.deleteMany({
       where: { expiresAt: { lte: now } },
@@ -46,6 +52,7 @@ export class OAuthService {
         userId,
         serviceId,
         codeVerifier,
+        returnUrl,
         expiresAt: new Date(now.getTime() + STATE_TTL_MS),
       },
     });
@@ -66,6 +73,21 @@ export class OAuthService {
       url.searchParams.set('code_challenge_method', 'S256');
     }
     return url.toString();
+  }
+
+  /** Où renvoyer le navigateur. À lire avant completeAuthorization, qui efface la demande. */
+  async returnUrlOf(state: string | undefined): Promise<string> {
+    const authorization = state
+      ? await this.prisma.oAuthAuthorizationState.findUnique({
+          where: { stateHash: hash(state) },
+          select: { returnUrl: true },
+        })
+      : null;
+    return (
+      authorization?.returnUrl ??
+      process.env.WEB_APP_URL ??
+      'http://localhost:5173'
+    );
   }
 
   async completeAuthorization(

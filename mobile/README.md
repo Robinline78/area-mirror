@@ -93,6 +93,36 @@ date, état, durée et erreur. Toucher une exécution affiche le résultat de ch
 ([ADR-0007](../docs/ADR/ADR-0007-historique-executions.md)) : l'app l'indique et garde le résultat
 général.
 
+## Services
+
+« Mes services » liste les services du catalogue (`GET /about.json`) et l'état de ceux qui
+demandent un compte (`GET /services/:id/subscription`).
+
+« Connecter » demande au serveur l'adresse d'autorisation
+(`POST /services/:id/oauth/authorize`) et l'ouvre dans le navigateur du téléphone, avec
+`expo-web-browser` : Google refuse les pages de connexion affichées dans une app. L'app envoie
+aussi l'adresse où revenir, `area://services`. Elle ne lit pas le résultat dans cette adresse,
+qu'une autre app pourrait imiter : elle redemande l'état au serveur. Les jetons du service
+restent sur le serveur, l'app ne les reçoit jamais.
+
+### Essayer sur un téléphone, avec un serveur local
+
+Après l'autorisation, Google renvoie le téléphone vers `http://localhost:3000`. Sur le téléphone,
+`localhost` désigne le téléphone lui-même : il faut relier son port 3000 à celui du PC.
+
+1. Activer le débogage USB sur le téléphone et le brancher.
+2. Sur le PC (sous Windows si le serveur tourne dans WSL2), avec les
+   [platform-tools](https://developer.android.com/tools/releases/platform-tools) :
+
+   ```sh
+   adb reverse tcp:3000 tcp:3000
+   ```
+
+3. Dans l'app, régler l'adresse du serveur sur `http://localhost:3000`.
+
+À refaire après chaque débranchement. Avec un serveur en ligne en `https://`, rien de tout cela
+n'est nécessaire : seules les adresses de retour (`DRIVE_OAUTH_REDIRECT_URI`…) changent.
+
 ## Construire l'APK
 
 Avec Docker, depuis la racine du dépôt (rien d'autre à installer) :
@@ -152,16 +182,17 @@ Le dossier `generated/` est versionné : le build de l'APK n'a pas besoin du ser
 ## Organisation
 
 - `src/app/` : les écrans (Expo Router : un fichier = un écran, `_layout.tsx` = la navigation,
-  `+not-found.tsx` = page introuvable).
+  `+not-found.tsx` = page introuvable, `+native-intent.ts` = liens `area://` reçus par l'app).
 - `src/api/` : l'accès au serveur. `address.ts` (validation de l'adresse) et `health.ts`
   (appel à `/health`) n'importent pas React Native, ils se testent sans téléphone ;
-  `auth.ts` (inscription et connexion), `workflows.ts` (liste et interrupteur) et `runs.ts`
-  (historique des exécutions) non plus ;
+  `auth.ts` (inscription et connexion), `workflows.ts` (liste et interrupteur), `runs.ts`
+  (historique des exécutions) et `services.ts` (services et connexions) non plus ;
   ces fichiers appellent le client généré (`generated/`, voir « Client API »), avec les outils
   communs de `request.ts` (en-tête de session, délai maximum) ; `storage.ts` range l'adresse du
   serveur, `session.ts` le token de session.
-- `src/runs/` : ce que partagent les deux écrans de l'historique (chargement des données, dates et
-  durées, affichage d'un résultat).
+- `src/useServerData.ts` : charge les données d'un écran et gère la session expirée.
+- `src/runs/` : ce que partagent les deux écrans de l'historique (dates et durées, affichage d'un
+  résultat).
 - `src/styles.ts` : styles communs aux formulaires.
 - `app.json` : configuration de l'app. Les permissions Android ajoutées par défaut par Expo y sont
   retirées (`blockedPermissions`), voir la section 5 de l'étude mobile.

@@ -49,6 +49,7 @@
     "enabled": "Activé",
     "disabled": "Désactivé",
     "openRuns": "Voir l'historique",
+    "servicesLink": "Mes services : connecter ou déconnecter",
     "logout": "Se déconnecter",
     "logoutPending": "Déconnexion…",
     "errors": {
@@ -74,6 +75,30 @@
       "failed": "Échec",
       "rejected": "Refus"
     }
+  },
+  "services": {
+    "screenTitle": "Services",
+    "title": "Mes services",
+    "help": "Connectez un service pour que vos workflows puissent l'utiliser en votre nom.",
+    "status": {
+      "connected": "Connecté",
+      "reconnect": "À reconnecter : l'accès a expiré ou a été retiré",
+      "disconnected": "Non connecté",
+      "notNeeded": "Aucune connexion nécessaire",
+      "notConfigured": "Pas encore disponible sur ce serveur"
+    },
+    "connect": "Connecter {{name}}",
+    "reconnect": "Reconnecter {{name}}",
+    "disconnect": "Déconnecter {{name}}",
+    "pending": "Patientez…",
+    "disconnectQuestion": "Déconnecter {{name}} ?",
+    "disconnectWarning": "Vos workflows qui utilisent ce service ne fonctionneront plus tant que vous ne l'aurez pas reconnecté.",
+    "cancel": "Annuler",
+    "connected": "{{name}} est connecté.",
+    "notFinished": "{{name}} n'est pas connecté : l'autorisation n'a pas été terminée.",
+    "disconnected": "{{name}} est déconnecté.",
+    "notRevoked": "{{name}} est déconnecté d'AREA, mais le service n'a pas confirmé le retrait de l'accès. Vous pouvez le retirer dans les réglages de votre compte {{name}}.",
+    "browserFailed": "Le navigateur n'a pas pu s'ouvrir."
   },
   "settings": {
     "screenTitle": "Réglages",

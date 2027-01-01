@@ -1,4 +1,13 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+export class OAuthAuthorizeDto {
+  @ApiPropertyOptional({
+    description:
+      'Adresse de l’app mobile où revenir après l’autorisation. Absente : retour vers le client web.',
+    example: 'area://services',
+  })
+  returnUrl?: string;
+}
 
 export class OAuthAuthorizationDto {
   @ApiProperty({

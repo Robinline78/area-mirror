@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Delete,
   Get,
@@ -13,6 +14,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiBody,
   ApiOperation,
   ApiParam,
   ApiQuery,
@@ -22,7 +24,10 @@ import {
 import type { Response } from 'express';
 import { AuthGuard, type AuthenticatedRequest } from '../../auth/auth.guard.js';
 import { ApiErrorResponseDto } from '../../common/dto/api-error-response.dto.js';
-import { OAuthAuthorizationDto } from './dto/oauth-authorization.dto.js';
+import {
+  OAuthAuthorizationDto,
+  OAuthAuthorizeDto,
+} from './dto/oauth-authorization.dto.js';
 import {
   OAuthSubscriptionDto,
   OAuthUnsubscribeDto,
@@ -42,6 +47,7 @@ export class OAuthController {
     summary: 'Préparer la connexion OAuth et obtenir son URL de redirection',
   })
   @ApiParam({ name: 'serviceId', example: 'github' })
+  @ApiBody({ type: OAuthAuthorizeDto, required: false })
   @ApiResponse({
     status: 200,
     description: 'URL vers laquelle le client doit rediriger le navigateur',
@@ -53,6 +59,11 @@ export class OAuthController {
     type: ApiErrorResponseDto,
   })
   @ApiResponse({
+    status: 422,
+    description: 'Adresse de retour refusée',
+    type: ApiErrorResponseDto,
+  })
+  @ApiResponse({
     status: 503,
     description: 'OAuth non configuré pour ce service',
     type: ApiErrorResponseDto,
@@ -60,11 +71,13 @@ export class OAuthController {
   async authorize(
     @Param('serviceId') serviceId: string,
     @Req() request: AuthenticatedRequest,
+    @Body() body?: OAuthAuthorizeDto,
   ): Promise<OAuthAuthorizationDto> {
     return {
       authorizationUrl: await this.oauth.authorizationUrl(
         request.auth.user.id,
         serviceId,
+        body?.returnUrl,
       ),
     };
   }
@@ -89,7 +102,7 @@ export class OAuthController {
   })
   @ApiResponse({
     status: 302,
-    description: 'Retour vers l’application web avec le résultat de connexion',
+    description: 'Retour vers le client web ou l’app mobile avec le résultat de connexion',
   })
   async callback(
     @Param('serviceId') serviceId: string,
@@ -98,6 +111,7 @@ export class OAuthController {
     @Query('error') providerError: string | undefined,
     @Res() response: Response,
   ): Promise<void> {
+    const redirect = new URL(await this.oauth.returnUrlOf(state));
     let result: 'connected' | 'error' = 'connected';
     try {
       await this.oauth.completeAuthorization(
@@ -109,9 +123,6 @@ export class OAuthController {
     } catch {
       result = 'error';
     }
-    const redirect = new URL(
-      process.env.WEB_APP_URL ?? 'http://localhost:5173',
-    );
     redirect.searchParams.set('oauth', result);
     redirect.searchParams.set('service', serviceId);
     response.redirect(HttpStatus.FOUND, redirect.toString());
