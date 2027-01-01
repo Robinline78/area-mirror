@@ -1,12 +1,16 @@
+import * as Linking from 'expo-linking';
 import { Link, router, Stack } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, TextInput } from 'react-native';
 
 import { type AuthError, login } from '../api/auth';
+import { type GoogleLoginError, loginWithGoogle } from '../api/google';
 import { saveToken } from '../api/session';
 import { loadServerAddress } from '../api/storage';
 import type { TranslationKey } from '../i18n';
+import { createPkce } from '../pkce';
 import { formStyles as styles } from '../styles';
 
 const ERRORS: Record<AuthError, TranslationKey> = {
@@ -16,6 +20,22 @@ const ERRORS: Record<AuthError, TranslationKey> = {
   unreachable: 'common.unreachable',
   'server-error': 'common.serverError',
 };
+
+const GOOGLE_ERRORS: Record<GoogleLoginError, TranslationKey> = {
+  'not-finished': 'login.errors.googleNotFinished',
+  'link-required': 'login.errors.googleLinkRequired',
+  'not-configured': 'login.errors.googleNotConfigured',
+  disabled: 'login.errors.disabled',
+  unreachable: 'common.unreachable',
+  'server-error': 'common.serverError',
+};
+
+// Google refuse les pages de connexion affichées dans une app : on ouvre le navigateur du téléphone.
+// Renvoie l'adresse de retour, ou null si la page a été fermée avant.
+async function openBrowser(url: string, returnUrl: string): Promise<string | null> {
+  const result = await WebBrowser.openAuthSessionAsync(url, returnUrl);
+  return result.type === 'success' ? result.url : null;
+}
 
 export default function LoginScreen() {
   const { t } = useTranslation();
@@ -42,6 +62,34 @@ export default function LoginScreen() {
     }
     await saveToken(result.token);
     router.replace('/'); // « replace » : le bouton retour ne ramène pas sur cet écran
+  }
+
+  async function submitGoogle() {
+    const address = await loadServerAddress();
+    if (address === null) {
+      setMessage('common.serverAddressMissing');
+      return;
+    }
+
+    setBusy(true);
+    setMessage('login.googlePending');
+    try {
+      // area://login dans l'APK, exp://… dans Expo Go.
+      const returnUrl = Linking.createURL('login');
+      const result = await loginWithGoogle(address, returnUrl, await createPkce(), (url) =>
+        openBrowser(url, returnUrl),
+      );
+      if (!result.ok) {
+        setMessage(GOOGLE_ERRORS[result.error]);
+        return;
+      }
+      await saveToken(result.token);
+      router.replace('/');
+    } catch {
+      setMessage('common.browserFailed');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -86,6 +134,15 @@ export default function LoginScreen() {
         style={styles.button}
       >
         <Text style={styles.buttonText}>{t('login.submit')}</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: busy, busy }}
+        disabled={busy}
+        onPress={submitGoogle}
+        style={styles.secondaryButton}
+      >
+        <Text style={styles.secondaryButtonText}>{t('login.google')}</Text>
       </Pressable>
 
       <Link href="/register" replace style={styles.link}>
